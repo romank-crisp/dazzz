@@ -29,6 +29,28 @@
     lenis:         !!window.Lenis,
   };
 
+  /* ── Debug flags — control the in-page GSAP HUD and ScrollTrigger markers.
+     HUD     → `?gsapDebug=1`   or  `localStorage.gsapDebug = '1'`
+     Markers → `?gsapMarkers=1` or  `localStorage.gsapMarkers = '1'`
+     Markers are split off because they only attach at ScrollTrigger
+     creation time (require a full reload to toggle) and tend to clutter. */
+  const _qs = new URLSearchParams(location.search);
+  const GSAP_DEBUG   = _qs.has('gsapDebug')   || localStorage.getItem('gsapDebug')   === '1';
+  const GSAP_MARKERS = _qs.has('gsapMarkers') || localStorage.getItem('gsapMarkers') === '1';
+
+  /* When the HUD is on, retain every named timeline ever created so the list
+     stays populated after timelines complete (gsap removes finished children
+     from globalTimeline). Patch `gsap.timeline` once at import time. */
+  const _retainedTimelines = [];
+  if (GSAP_DEBUG && window.gsap) {
+    const _origTimeline = gsap.timeline.bind(gsap);
+    gsap.timeline = function patchedTimeline(vars, ...rest) {
+      const tl = _origTimeline(vars, ...rest);
+      if (vars && vars.id) _retainedTimelines.push(tl);
+      return tl;
+    };
+  }
+
   // Disable browser scroll restoration — we always start at 0 so the hero
   // intro plays from a clean state.
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -43,6 +65,10 @@
     if (has.scrollTrigger) gsap.registerPlugin(ScrollTrigger);
     if (has.flip)          gsap.registerPlugin(Flip);
     gsap.defaults({ ease: 'expo.out', duration: 0.9 });
+
+    if (GSAP_MARKERS && has.scrollTrigger) {
+      ScrollTrigger.defaults({ markers: true });
+    }
 
     if (has.lenis) {
       lenis = new Lenis({
@@ -174,9 +200,27 @@
       new ResizeObserver(() => syncNavHeight(nav)).observe(nav);
     }
 
-    /* Word-mask hover: each link's text is wrapped as a single mask unit so
-       multi-word labels ("Awards & Press", "Contact us") slide up as one
-       phrase with a single leading arrow — same behaviour as one-word links. */
+    /* Compute the X distance the DAZZZ letters need to travel so the
+       word's left edge lands at the nav's left padding. Measured once on
+       init and again on resize. Must be read while the nav is EXPANDED
+       (otherwise letters are already translated). */
+    const syncLogoShift = () => {
+      if (nav.dataset.scrolled === 'true') return;
+      const logo = nav.querySelector('.site-nav__logo');
+      if (!logo) return;
+      const lr = logo.getBoundingClientRect();
+      const nr = nav.getBoundingClientRect();
+      const padL = parseFloat(getComputedStyle(nav).paddingLeft) || 0;
+      const shift = (nr.left + padL) - lr.left;
+      document.documentElement.style.setProperty('--logo-shift-x', shift + 'px');
+    };
+    syncLogoShift();
+    window.addEventListener('resize', syncLogoShift, { passive: true });
+
+    /* Word-mask hover: each link's text is wrapped as a SINGLE mask unit
+       so multi-word labels ("Awards & Press", "Contact Us") render as one
+       tight phrase — no per-word gaps. Whole phrase slides up to reveal
+       the arrow + label. */
     nav.querySelectorAll('.site-nav__link').forEach((link) => {
       if (link.dataset.maskDone) return;
       const text = (link.textContent || '').trim().replace(/\s+/g, ' ');
@@ -209,6 +253,39 @@
       wrap.appendChild(inner);
       link.appendChild(wrap);
       link.dataset.maskDone = '1';
+    });
+
+    /* ── Language panel ──────────────────────────────────────────────────
+       Clicking the "English" trigger toggles a nav-wide data-lang-open
+       attribute. CSS handles the staggered swap of menu ↔ lang-panel. */
+    nav.querySelectorAll('[data-lang-toggle]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        nav.dataset.langOpen = nav.dataset.langOpen === 'true' ? 'false' : 'true';
+      });
+    });
+    nav.querySelectorAll('[data-lang-close]').forEach((el) => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        nav.dataset.langOpen = 'false';
+      });
+    });
+    nav.querySelectorAll('[data-lang-option]').forEach((el) => {
+      el.addEventListener('click', () => {
+        // Close shortly after selection so the user sees their choice.
+        setTimeout(() => { nav.dataset.langOpen = 'false'; }, 200);
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && nav.dataset.langOpen === 'true') {
+        nav.dataset.langOpen = 'false';
+      }
+    });
+    // Click outside the nav while the lang panel is open → close it.
+    document.addEventListener('click', (e) => {
+      if (nav.dataset.langOpen !== 'true') return;
+      if (nav.contains(e.target)) return;
+      nav.dataset.langOpen = 'false';
     });
 
     /* ── Compact / expanded state machine ────────────────────────────────
@@ -352,6 +429,9 @@
     const intro = document.getElementById('heroIntro');
     if (!intro || !has.gsap) return Promise.resolve();
 
+    // index.html uses the two-image WebGL hero; about.html uses the original collage.
+    if (intro.dataset.heroType === 'about') return runAboutHeroIntro(intro);
+
     // ── DEBUG SHORT-CIRCUIT ────────────────────────────────────────────
     // Skip the full hero collage/expansion animation so the page is
     // immediately interactive while iterating on later sections. Set
@@ -438,7 +518,6 @@
       x:        () => gsap.utils.random(-40, 40),
       y:        () => gsap.utils.random(-30, 30),
       transformOrigin: 'center center',
-      force3D:  true,
     });
 
     // Title words — split + hide.
@@ -450,7 +529,7 @@
       ws.forEach((w) => w.classList.add('hi-sw'));
       return ws;
     });
-    gsap.set(words, { y: 44, opacity: 0, rotation: 3, force3D: true });
+    gsap.set(words, { y: 44, opacity: 0, rotation: 3 });
 
     // fillScale is evaluated at tween-start time so the video card has
     // its natural rendered dimensions. Final size = cover-fit × 1.95
@@ -464,8 +543,9 @@
 
     return new Promise((resolve) => {
       const tl = gsap.timeline({
+        id: 'heroIntro',
         delay: 0.35,
-        defaults: { ease: 'power4.out', force3D: true },
+        defaults: { ease: 'power4.out' },
         onComplete: resolve,
       });
 
@@ -510,6 +590,222 @@
     });
   }
 
+  /* ── 3b. About-page hero — two-image WebGL reveal ───────────────────────
+     Sequence:
+       1. WebGL canvas (full-bleed) loads IMG1 at progress=0.
+          clip-path: inset(100% 0 0 0) → inset(0% 0 0 0) over 1.4 s  ← bottom-to-top curtain
+       2. WebGL progress 0→1 (liquid morph IMG1→IMG2) over 1.4 s
+       3. Overlay fades in mid-morph, text words stagger in (same as main hero)
+       4. Hold 0.8 s then resolve (scroll unlocks).
+  */
+  function runAboutHeroIntro(intro) {
+    if (!has.gsap) return Promise.resolve();
+
+    const IMG1 = 'assets/img/cases/vca-bolshoi/vca-case-cover02.png';
+    const IMG2 = 'assets/img/cases/vca-bolshoi/vca-case-cover01.png';
+
+    document.body.dataset.heroActive = 'true';
+
+    // Split title words — same as main hero.
+    const words = ['hiT1', 'hiT2', 'hiT3'].flatMap((id) => {
+      const el = document.getElementById(id);
+      if (!el) return [];
+      const ws = splitWords(el);
+      ws.forEach((w) => w.classList.add('hi-sw'));
+      return ws;
+    });
+    gsap.set(words, { y: 44, opacity: 0, rotation: 3 });
+
+    // Reduced-motion: static IMG2, reveal everything immediately.
+    if (reduced) {
+      const img = Object.assign(document.createElement('img'), { src: IMG2, alt: '' });
+      Object.assign(img.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover' });
+      intro.insertBefore(img, intro.firstChild);
+      const ov = document.getElementById('hiOverlay');
+      const tx = document.getElementById('hiText');
+      if (ov) ov.style.opacity = '1';
+      if (tx) tx.style.opacity = '1';
+      return Promise.resolve();
+    }
+
+    // ── WebGL setup (mirrors initWebGLHover shader) ───────────────────────
+    const canvas = document.createElement('canvas');
+    Object.assign(canvas.style, {
+      position: 'absolute', inset: '0',
+      width: '100%', height: '100%', display: 'block',
+      zIndex: '0',
+    });
+    intro.insertBefore(canvas, intro.firstChild);
+
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: true });
+    if (!gl) return Promise.resolve();   // graceful CSS fallback (black bg shows)
+
+    const VERT = `
+      attribute vec2 a_pos;
+      varying vec2 v_uv;
+      void main() {
+        v_uv = a_pos * 0.5 + 0.5;
+        v_uv.y = 1.0 - v_uv.y;
+        gl_Position = vec4(a_pos, 0.0, 1.0);
+      }`;
+    const FRAG = `
+      precision mediump float;
+      uniform sampler2D u_tex0;
+      uniform sampler2D u_tex1;
+      uniform float u_progress;
+      uniform vec2 u_res0;
+      uniform vec2 u_res1;
+      uniform vec2 u_size;
+      varying vec2 v_uv;
+
+      vec2 coverUV(vec2 uv, vec2 texRes, vec2 boxRes) {
+        float texAR = texRes.x / texRes.y;
+        float boxAR = boxRes.x / boxRes.y;
+        vec2 scale = (texAR > boxAR)
+          ? vec2(boxAR / texAR, 1.0)
+          : vec2(1.0, texAR / boxAR);
+        return (uv - 0.5) * scale + 0.5;
+      }
+
+      void main() {
+        vec2 uv0 = coverUV(v_uv, u_res0, u_size);
+        vec2 uv1 = coverUV(v_uv, u_res1, u_size);
+        float intensity = 0.3;
+        vec4 orig1 = texture2D(u_tex0, uv0);
+        vec4 orig2 = texture2D(u_tex1, uv1);
+        vec4 c0 = texture2D(u_tex0, vec2(uv0.x + u_progress * (orig2.r * intensity), uv0.y));
+        vec4 c1 = texture2D(u_tex1, vec2(uv1.x + (1.0 - u_progress) * (orig1.r * intensity), uv1.y));
+        gl_FragColor = mix(c0, c1, u_progress);
+      }`;
+
+    const compile = (type, src) => {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.warn('[hero-webgl] shader:', gl.getShaderInfoLog(s)); return null;
+      }
+      return s;
+    };
+    const vs = compile(gl.VERTEX_SHADER, VERT);
+    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return Promise.resolve();
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, vs); gl.attachShader(prog, fs);
+    gl.linkProgram(prog); gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+    const posLoc = gl.getAttribLocation(prog, 'a_pos');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    const uTex0 = gl.getUniformLocation(prog, 'u_tex0');
+    const uTex1 = gl.getUniformLocation(prog, 'u_tex1');
+    const uProg = gl.getUniformLocation(prog, 'u_progress');
+    const uRes0 = gl.getUniformLocation(prog, 'u_res0');
+    const uRes1 = gl.getUniformLocation(prog, 'u_res1');
+    const uSize = gl.getUniformLocation(prog, 'u_size');
+
+    let tex0Res = [1,1], tex1Res = [1,1], ready = 0;
+
+    const makeTex = (img, unit) => {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    };
+
+    const resize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width  = Math.round(window.innerWidth  * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    };
+
+    const state = { progress: 0 };
+
+    const render = () => {
+      if (ready < 2) return;
+      gl.uniform1i(uTex0, 0);
+      gl.uniform1i(uTex1, 1);
+      gl.uniform1f(uProg, state.progress);
+      gl.uniform2f(uRes0, tex0Res[0], tex0Res[1]);
+      gl.uniform2f(uRes1, tex1Res[0], tex1Res[1]);
+      gl.uniform2f(uSize, canvas.width, canvas.height);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    };
+
+    const loadImg = (url, unit) => new Promise((res, rej) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        makeTex(img, unit);
+        if (unit === 0) tex0Res = [img.naturalWidth, img.naturalHeight];
+        else            tex1Res = [img.naturalWidth, img.naturalHeight];
+        ready++;
+        res();
+      };
+      img.onerror = rej;
+      img.src = url;
+    });
+
+    return new Promise((resolve) => {
+      Promise.all([loadImg(IMG1, 0), loadImg(IMG2, 1)])
+        .then(() => {
+          resize();
+          render();
+          window.addEventListener('resize', () => { resize(); render(); }, { passive: true });
+
+          // Start clip-path fully closed (bottom edge visible = nothing).
+          gsap.set(canvas, { clipPath: 'inset(100% 0 0 0)' });
+
+          const tl = gsap.timeline({
+            id: 'aboutHeroIntro',
+            delay: 0.3,
+            defaults: { ease: 'expo.out' },
+            onComplete: resolve,
+          });
+
+          // 1 — Curtain lifts in 3 steps simulating page load progress.
+          // Step A: reveal 25 %
+          tl.to(canvas, { clipPath: 'inset(75% 0 0 0)', duration: 0.7, ease: 'power2.out' }, 0);
+          // Step B: reveal to 80 % (25 % + 55 %)
+          tl.to(canvas, { clipPath: 'inset(20% 0 0 0)', duration: 0.9, ease: 'power2.inOut' }, '>0.5');
+          // Step C: reveal remaining 20 % → fully open
+          tl.to(canvas, { clipPath: 'inset(0%  0 0 0)', duration: 0.6, ease: 'power3.out'  }, '>0.4');
+
+          // 2 — WebGL liquid morph IMG1 → IMG2.
+          tl.to(state, {
+            progress: 1,
+            duration: 1.4,
+            ease: 'expo.inOut',
+            onUpdate: render,
+          }, '>0.1');
+
+          // 3 — Atmospheric overlay fades in mid-morph.
+          tl.to('#hiOverlay', { opacity: 1, duration: 1.0 }, '-=1.0');
+
+          // 4 — Title words stagger in (identical to main hero).
+          tl.set('#hiText', { opacity: 1 }, '-=0.8');
+          tl.to(words, {
+            y: 0, opacity: 1, rotation: 0,
+            duration: 1.0, ease: 'power3.out',
+            stagger: { each: 0.05, from: 'start' },
+          }, '<');
+
+          // 5 — Hold so viewer absorbs the final composition.
+          tl.to({}, { duration: 0.8 });
+        })
+        .catch(() => resolve());  // image load failed → skip animation
+    });
+  }
+
   /* ── 4. After hero — unlock scroll, drop the entrance lock ──────────────
      Theme detection is owned by the probe in runNavBehavior(); this only
      needs to release the entrance-state lock so compact-on-scroll resumes.
@@ -517,16 +813,91 @@
   function afterHero() {
     if (lenis) lenis.start();
     document.body.dataset.heroActive = 'false';
+    // Hero locks Lenis, which freezes ScrollTrigger measurements. Now that
+    // Lenis is alive and the layout is settled (gallery pin spacer in
+    // place), re-measure every trigger so later sections (services, etc.)
+    // fire at the correct scroll positions.
+    if (window.ScrollTrigger) {
+      requestAnimationFrame(() => ScrollTrigger.refresh());
+    }
   }
 
   /* ── 5. Section animations (synopsis, gallery, etc.) ────────────────── */
   function runSections() {
-    if (!has.gsap || reduced) return;
+    if (!has.gsap) return;
 
     const page = document.getElementById('page');
     if (!page) return;
 
     return gsap.context(() => {
+      /* ABOUT — line-height scrub. Paragraphs start at 1.5× normal lh; as the
+         user scrolls past, lh tightens to its resting value, so the block
+         visually compacts vertically. Driven by ScrollTrigger scrub. */
+      const aboutBody = document.querySelector('section[aria-label="About the project"] .intro__body');
+      if (aboutBody && has.scrollTrigger) {
+        const aboutParas = aboutBody.querySelectorAll('p');
+        gsap.fromTo(aboutParas,
+          { lineHeight: 2.175 },        /* 1.5 × 1.45 (resting body lh) */
+          {
+            lineHeight: 1.45,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: aboutBody,
+              start: 'top 85%',
+              end:   'bottom 40%',
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
+      /* SERVICES — list lines stagger up + fade in on scroll-into-view.
+         Each <li> is wrapped once in an inner <span> so the parent's
+         overflow:hidden masks the slide. Lists play SEQUENTIALLY:
+         Creative Studio first, then Event Buro starts after Studio finishes.
+         Uses IntersectionObserver instead of ScrollTrigger because the
+         gallery's pin-spacer + Lenis combo confuses ScrollTrigger position
+         math at the time we'd otherwise register this trigger. */
+      const servicesLists = Array.from(document.querySelectorAll('[data-services-list]'));
+      if (servicesLists.length && 'IntersectionObserver' in window) {
+        const wrapped = servicesLists.map((list) => {
+          const items = Array.from(list.querySelectorAll('li'));
+          const inners = items.map((li) => {
+            if (li.firstElementChild && li.firstElementChild.tagName === 'SPAN') {
+              return li.firstElementChild;
+            }
+            const span = document.createElement('span');
+            span.textContent = li.textContent;
+            li.textContent = '';
+            li.appendChild(span);
+            return span;
+          });
+          gsap.set(inners, { yPercent: 110, opacity: 0 });
+          return { list, inners };
+        });
+
+        const playList = (idx) => {
+          if (idx >= wrapped.length) return;
+          gsap.to(wrapped[idx].inners, {
+            yPercent: 0, opacity: 1,
+            duration: 0.9, ease: 'expo.out',
+            stagger: 0.08,
+            onComplete: () => playList(idx + 1),
+          });
+        };
+
+        const io = new IntersectionObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              io.disconnect();
+              playList(0);
+              break;
+            }
+          }
+        }, { rootMargin: '0px 0px -20% 0px' });
+        io.observe(wrapped[0].list);
+      }
+
       /* VIDEO BLEED — cinematic shutter reveal + slow settle ───────── */
       document.querySelectorAll('[data-video-bleed]').forEach((section) => {
         const media = section.querySelector('.video-bleed__media');
@@ -540,7 +911,7 @@
           start: 'top 75%',
           once: true,
           onEnter() {
-            const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+            const tl = gsap.timeline({ id: 'videoBleed', defaults: { ease: 'expo.out' } });
             tl.to(media, { clipPath: 'inset(0% 0 0% 0)', duration: 1.4 }, 0)
               .to(media, { scale: 1, duration: 2.0, ease: 'power3.out' }, 0);
 
@@ -630,22 +1001,64 @@
       const isWide      = window.matchMedia('(min-width: 900px)').matches;
       const getDistance = () => Math.max(0, rail.scrollWidth - window.innerWidth);
 
+      // Lead-in: extra scroll distance during which the rail stays still so
+      // the HL title + caption can play their mask reveal animation first.
+      // Reduced to 0.28 vh so the rail starts moving noticeably sooner.
+      const LEAD_IN = () => window.innerHeight * 0.28;
+
+      // ── Floating "next panel" arrow — centered in the viewport, visible
+      //    only during the pinned horizontal scroll. Clicking jumps to the
+      //    start of the next logical panel so the user can tap through
+      //    instead of scrolling (also great on trackpads + touch).
+      const galleryArrow = document.createElement('button');
+      galleryArrow.className = 'gallery-arrow';
+      galleryArrow.setAttribute('aria-label', 'Next highlight');
+      galleryArrow.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>';
+      document.body.appendChild(galleryArrow);
+
       let pinTween = null;
+      let galleryST = null;
+
       if (isWide) {
-        pinTween = gsap.to(rail, {
-          x: () => -getDistance(),
-          ease: 'none',
+        pinTween = gsap.timeline({
           scrollTrigger: {
             trigger: pinSection,
             start: 'top top',
-            end: () => '+=' + getDistance(),
+            end: () => '+=' + (LEAD_IN() + getDistance()),
             pin: true,
             scrub: 0.6,
             invalidateOnRefresh: true,
             anticipatePin: 1,
+            onEnter:      () => { galleryArrow.classList.add('gallery-arrow--visible'); },
+            onLeave:      () => { galleryArrow.classList.remove('gallery-arrow--visible'); },
+            onEnterBack:  () => { galleryArrow.classList.add('gallery-arrow--visible'); },
+            onLeaveBack:  () => { galleryArrow.classList.remove('gallery-arrow--visible'); },
           },
         });
+        galleryST = pinTween.scrollTrigger;
+
+        // Phase 1 — rail held at x:0 while the title reveal runs. Using an
+        // explicit rail tween (rather than an empty spacer) keeps the rail's
+        // transform value tracked across the whole timeline so panels'
+        // containerAnimation triggers still compute the correct positions.
+        pinTween.to(rail, { x: 0, ease: 'none', duration: 1 });
+        // Phase 2 — horizontal rail scroll.
+        pinTween.to(rail, { x: () => -getDistance(), ease: 'none', duration: 1 });
       }
+
+      // Arrow click: fast-forward past the entire gallery straight to the
+      // Our Method block. Scroll affordance, not a panel stepper — the user
+      // can already scroll panel-by-panel with the wheel/trackpad.
+      galleryArrow.addEventListener('click', () => {
+        if (!galleryST || !lenis) return;
+        const methodEl = document.querySelector('.method--stack');
+        const target   = methodEl || (galleryST.end + 100);
+        lenis.scrollTo(target, {
+          offset: -40,
+          duration: 0.9,
+          easing: t => 1 - Math.pow(1 - t, 3),
+        });
+      });
 
       const onReveal = (el, cb, hStart = 'left 88%', vStart = 'top 82%') => {
         if (pinTween) {
@@ -681,7 +1094,7 @@
           start: 'top top',
           once: true,
           onEnter() {
-            const tl = gsap.timeline({ defaults: { ease: 'expo.out' } });
+            const tl = gsap.timeline({ id: 'highlightsTitle', defaults: { ease: 'expo.out' } });
             if (mark)              tl.to(mark,        { scaleX: 1, duration: 0.7 }, 0);
             if (titleWords.length) tl.to(titleWords,  { yPercent: 0, opacity: 1, stagger: 0.06, duration: 1.0 }, 0.15);
             if (rule)              tl.to(rule,        { scaleX: 1, duration: 1.1, ease: 'power3.out' }, 0.35);
@@ -699,22 +1112,28 @@
         if (img) gsap.set(img, { scale: 1.08 });
 
         onReveal(fig, () => {
-          const tl = gsap.timeline();
+          const tl = gsap.timeline({ id: 'galleryPanelReveal' });
           tl.to(fig,       { clipPath: 'inset(0 0% 0 0)', duration: 0.85, ease: 'power2.inOut' }, 0)
             .to(img || {}, { scale: 1, duration: 1.4, ease: 'power3.out' }, 0);
           if (caption) tl.from(caption, { y: 10, opacity: 0, duration: 0.5, ease: 'expo.out' }, 0.6);
         }, 'left 95%', 'top 85%');
       });
 
-      /* Per-panel parallax */
+      /* Per-panel parallax — light horizontal drag.
+         As each panel scrolls past, the image inside slides from +X to -X
+         within its frame, giving a "drag-behind" feel against the rail. */
       if (pinTween) {
         rail.querySelectorAll('.gallery__panel--media').forEach((fig) => {
           const img = fig.querySelector('img, video');
           if (!img) return;
+          // Bigger range so the drag-behind reads — image translates +18%
+          // → -18% across the panel's pass, plus a slight scale to hide the
+          // edges that would otherwise be exposed by the translation.
+          gsap.set(img, { scale: 1.18, transformOrigin: 'center center' });
           gsap.fromTo(img,
-            { yPercent: -5 },
+            { xPercent: 18 },
             {
-              yPercent: 5,
+              xPercent: -18,
               ease: 'none',
               scrollTrigger: {
                 trigger: fig,
@@ -814,27 +1233,59 @@
      gsap-staggered back to translateX:0 on hover.
      Bails silently if GSAP missing or fetch fails — the static <img>
      fallback continues to display the wordmark. */
+  /* Footer wordmark — composed from 13 individual letter SVGs.
+     Files numbered 1.svg … 12.svg + 14.svg (designer skipped 13).
+     After all letters load we sum their (natural-width / natural-height)
+     ratios and set --mark-h = 100vw / Σ ratios on the wrap. That makes
+     the rendered widths sum to exactly 100 vw with no gaps. The hover
+     compress (parent scaleX 0.7 + per-letter scaleX 1/0.7) is pure CSS. */
   async function runFooterMark() {
     const wrap = document.querySelector('[data-footer-mark]');
-    if (!wrap || !has.gsap) return;
-    const img = wrap.querySelector('img');
-    if (!img) return;
+    if (!wrap) return;
 
-    let svg;
-    try {
-      const res = await fetch(img.getAttribute('src'));
-      if (!res.ok) return;
-      const text = await res.text();
-      const parsed = new DOMParser().parseFromString(text, 'image/svg+xml');
-      svg = parsed.querySelector('svg');
-      if (!svg) return;
-    } catch {
-      return;
+    const BASE  = 'assets/img/logo/lets-dazz/';
+    const FILES = ['l.svg', 'e.svg', 't.svg', 's.svg', 'Vector-1.svg', 'a.svg', 'z.svg', 'z.svg', 'exclamation.svg'];
+    const GAP_BEFORE = 4; // word-gap before index 4 (the D)
+
+    wrap.innerHTML = '';
+    const line = document.createElement('div');
+    line.className = 'footer__mark-line';
+
+    const imgs = FILES.map((file, i) => {
+      if (i === GAP_BEFORE) {
+        const gap = document.createElement('span');
+        gap.className = 'footer__word-gap';
+        line.appendChild(gap);
+      }
+      const img = document.createElement('img');
+      img.className = 'footer__letter';
+      img.src = BASE + file;
+      img.alt = '';
+      img.draggable = false;
+      line.appendChild(img);
+      return img;
+    });
+
+    wrap.appendChild(line);
+
+    await Promise.all(imgs.map((img) =>
+      img.complete && img.naturalWidth
+        ? Promise.resolve()
+        : new Promise((r) => {
+            img.addEventListener('load',  r, { once: true });
+            img.addEventListener('error', r, { once: true });
+          })
+    ));
+
+    // Letters fill 72.5 vw; gap fills 2.5 vw -> total 75 vw at rest
+    // (half-size — was 145vw + 5vw = 150vw).
+    const totalAR = imgs.reduce((sum, img) => {
+      const w = img.naturalWidth, h = img.naturalHeight;
+      return sum + (w && h ? w / h : 0);
+    }, 0);
+    if (totalAR > 0) {
+      wrap.style.setProperty('--mark-h', `calc(72.5vw / ${totalAR})`);
     }
-
-    svg.setAttribute('aria-hidden', 'true');
-    wrap.replaceChild(svg, img);
-    // Hover animation removed — wordmark stays at its 150vw default size.
   }
 
   /* ── Related projects — pinned horizontal scroll + pointer parallax ─────
@@ -848,23 +1299,8 @@
     const rail = section?.querySelector('.related__rail');
     if (!section || !rail || !has.scrollTrigger) return;
 
-    const isWide = window.matchMedia('(min-width: 900px)').matches;
-    if (isWide) {
-      const distance = () => Math.max(0, rail.scrollWidth - window.innerWidth);
-      gsap.to(rail, {
-        x: () => -distance(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: section,
-          start: 'top top',
-          end: () => '+=' + distance(),
-          pin: true,
-          scrub: 0.6,
-          invalidateOnRefresh: true,
-          anticipatePin: 1,
-        },
-      });
-    }
+    // Static 3-up row — no pin, no horizontal scroll. The rail itself sits
+    // at 100 vw and the three cards each take 1/3 of it (see CSS).
 
     // Pointer parallax — each card shifts its image opposite to the
     // pointer's position inside the card. Subtle (max ±14px) so it's
@@ -933,6 +1369,9 @@
         v_uv.y = 1.0 - v_uv.y;
         gl_Position = vec4(a_pos, 0.0, 1.0);
       }`;
+    // Self-displacement crossfade (Ash Thornton). Each image's vertical UV
+     // is offset by the OTHER image's red channel × intensity × progress —
+     // pixels "drag" through one another for a liquid morph.
     const FRAG = `
       precision mediump float;
       uniform sampler2D u_tex0;
@@ -954,20 +1393,19 @@
       }
 
       void main() {
-        // Smooth bell-curve displacement amplitude — peaks mid-transition.
-        float amp = sin(u_progress * 3.14159) * 0.06;
-        vec2 dir = vec2(0.0, 1.0);
-        vec2 d0 =  dir * amp * (1.0 - u_progress);
-        vec2 d1 = -dir * amp * u_progress;
+        vec2 uv0 = coverUV(v_uv, u_res0, u_size);
+        vec2 uv1 = coverUV(v_uv, u_res1, u_size);
 
-        vec2 uv0 = coverUV(v_uv + d0, u_res0, u_size);
-        vec2 uv1 = coverUV(v_uv + d1, u_res1, u_size);
+        float intensity = 0.3;
+        vec4 orig1 = texture2D(u_tex0, uv0);
+        vec4 orig2 = texture2D(u_tex1, uv1);
 
-        vec4 c0 = texture2D(u_tex0, uv0);
-        vec4 c1 = texture2D(u_tex1, uv1);
-        // Slightly eased blend
-        float t = smoothstep(0.0, 1.0, u_progress);
-        gl_FragColor = mix(c0, c1, t);
+        // Displace each image using the other's red channel as X offset
+        // (left↔right liquid morph).
+        vec4 c0 = texture2D(u_tex0, vec2(uv0.x + u_progress * (orig2.r * intensity), uv0.y));
+        vec4 c1 = texture2D(u_tex1, vec2(uv1.x + (1.0 - u_progress) * (orig1.r * intensity), uv1.y));
+
+        gl_FragColor = mix(c0, c1, u_progress);
       }`;
 
     const compile = (type, src) => {
@@ -1065,8 +1503,8 @@
     const tweenTo = (target) => {
       gsap.to(state, {
         progress: target,
-        duration: 0.9,
-        ease: 'power3.inOut',
+        duration: 1.0,
+        ease: 'expo.inOut',
         onUpdate: render,
       });
     };
@@ -1120,9 +1558,27 @@
       if (figs.length)      gsap.set(figs,        { clipPath: 'inset(100% 0% 0% 0%)' });
       if (imgs.length)      gsap.set(imgs,        { scale: 1.12 });
 
+      // Line-height scrub on body — starts at 1.5× normal, tightens to resting
+      // value as the card enters viewport. Mirrors the About-section effect.
+      if (body && has.scrollTrigger) {
+        gsap.fromTo(body,
+          { lineHeight: 2.175 },        /* 1.5 × 1.45 */
+          {
+            lineHeight: 1.45,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: card,
+              start: 'top bottom',     /* card top hits viewport bottom */
+              end:   'top top',        /* card top hits viewport top (sticky) */
+              scrub: 0.6,
+            },
+          }
+        );
+      }
+
       const play = () => {
         const ease = 'power3.inOut';
-        const tl = gsap.timeline({ defaults: { ease } });
+        const tl = gsap.timeline({ id: 'methodStack', defaults: { ease } });
         if (numInner) {
           tl.to(numInner, {
             yPercent: 0,
@@ -1172,16 +1628,479 @@
     });
   }
 
+  /* ── GSAP HUD — debug overlay listing every named timeline and
+       ScrollTrigger on the page, with per-row controls. Self-contained
+       in a Shadow DOM so site CSS can't leak in. Activated via
+       `?gsapDebug=1` (see GSAP_DEBUG flag). ─────────────────────────── */
+  function runGsapHUD() {
+    if (!has.gsap || document.getElementById('gsap-hud-host')) return;
+
+    const host = document.createElement('div');
+    host.id = 'gsap-hud-host';
+    host.style.cssText = 'all: initial; position: fixed; top: 12px; right: 12px; z-index: 2147483647; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;';
+    document.body.appendChild(host);
+    const root = host.attachShadow({ mode: 'open' });
+
+    root.innerHTML = `
+      <style>
+        :host, * { box-sizing: border-box; }
+        .panel {
+          width: 300px; max-height: 80vh;
+          background: rgba(10, 10, 12, 0.92);
+          color: #EFEAE2; font-size: 11px; line-height: 1.4;
+          border: 1px solid rgba(255,255,255,0.12);
+          border-radius: 6px;
+          backdrop-filter: blur(8px);
+          display: flex; flex-direction: column;
+          box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+        .hdr {
+          display: flex; align-items: center; gap: 8px;
+          padding: 8px 10px;
+          border-bottom: 1px solid rgba(255,255,255,0.08);
+          cursor: move; user-select: none;
+        }
+        .title { flex: 1; font-weight: 600; letter-spacing: 0.04em; }
+        .btn {
+          background: rgba(255,255,255,0.08); color: #EFEAE2;
+          border: 0; border-radius: 3px;
+          font: inherit; padding: 2px 6px;
+          cursor: pointer;
+        }
+        .btn:hover { background: rgba(255,255,255,0.16); }
+        .btn[aria-pressed="true"] { background: #4f7cff; color: white; }
+        .body { overflow: auto; padding: 6px 0; }
+        .panel.collapsed .body { display: none; }
+        .section-title {
+          padding: 6px 10px 2px;
+          font-size: 10px; text-transform: uppercase;
+          letter-spacing: 0.1em; color: rgba(239,234,226,0.5);
+        }
+        .row {
+          padding: 6px 10px;
+          border-top: 1px solid rgba(255,255,255,0.04);
+          cursor: pointer;
+        }
+        .row:hover { background: rgba(255,255,255,0.04); }
+        .row-head { display: flex; align-items: center; gap: 6px; }
+        .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dot {
+          width: 6px; height: 6px; border-radius: 50%;
+          background: rgba(255,255,255,0.2);
+        }
+        .dot.active { background: #5cd672; }
+        .tag {
+          font-size: 9px; padding: 1px 4px; border-radius: 2px;
+          background: rgba(255,255,255,0.08); color: rgba(239,234,226,0.7);
+        }
+        .bar {
+          margin-top: 4px; height: 3px;
+          background: rgba(255,255,255,0.08);
+          border-radius: 2px; overflow: hidden;
+        }
+        .fill { height: 100%; background: #4f7cff; width: 0%; transition: width 0.06s linear; }
+        .ctrls {
+          margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap;
+        }
+        .ctrls .btn { font-size: 10px; padding: 1px 5px; }
+        .empty { padding: 8px 10px; color: rgba(239,234,226,0.5); font-style: italic; }
+        .ft {
+          padding: 6px 10px;
+          border-top: 1px solid rgba(255,255,255,0.08);
+          display: flex; align-items: center; gap: 6px;
+        }
+        .ft .lbl { flex: 1; color: rgba(239,234,226,0.7); }
+      </style>
+      <div class="panel" data-collapsed="false">
+        <div class="hdr">
+          <span class="title">GSAP Debug</span>
+          <button class="btn" data-act="collapse" title="Collapse">_</button>
+          <button class="btn" data-act="close" title="Close">×</button>
+        </div>
+        <div class="body">
+          <div class="section-title">Timelines</div>
+          <div class="list-tl"></div>
+          <div class="section-title">ScrollTriggers</div>
+          <div class="list-st"></div>
+        </div>
+        <div class="ft">
+          <span class="lbl">ST markers</span>
+          <button class="btn" data-act="markers" aria-pressed="${GSAP_MARKERS}">${GSAP_MARKERS ? 'on' : 'off'}</button>
+        </div>
+      </div>
+    `;
+
+    const panel  = root.querySelector('.panel');
+    const listTl = root.querySelector('.list-tl');
+    const listSt = root.querySelector('.list-st');
+
+    /* Drag the panel by its header. */
+    (() => {
+      const hdr = root.querySelector('.hdr');
+      let dx = 0, dy = 0, dragging = false;
+      hdr.addEventListener('mousedown', (e) => {
+        dragging = true;
+        const r = host.getBoundingClientRect();
+        dx = e.clientX - r.left; dy = e.clientY - r.top;
+        e.preventDefault();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        host.style.left = (e.clientX - dx) + 'px';
+        host.style.top  = (e.clientY - dy) + 'px';
+        host.style.right = 'auto';
+      });
+      window.addEventListener('mouseup', () => { dragging = false; });
+    })();
+
+    /* Header actions. */
+    root.querySelector('[data-act=collapse]').addEventListener('click', () => {
+      panel.classList.toggle('collapsed');
+    });
+    root.querySelector('[data-act=close]').addEventListener('click', () => {
+      host.remove();
+    });
+    root.querySelector('[data-act=markers]').addEventListener('click', () => {
+      const next = !GSAP_MARKERS;
+      if (next) localStorage.setItem('gsapMarkers', '1');
+      else      localStorage.removeItem('gsapMarkers');
+      location.reload();
+    });
+
+    /* Briefly outline an element when its row is hovered. */
+    let outlined = null;
+    const setOutline = (el) => {
+      if (outlined && outlined !== el) outlined.style.outline = outlined._oldOutline || '';
+      if (el) {
+        el._oldOutline = el.style.outline;
+        el.style.outline = '2px solid #4f7cff';
+        outlined = el;
+      } else {
+        outlined = null;
+      }
+    };
+
+    /* Discover named timelines. Use the retained set (captured at create
+       time) so completed timelines still appear. */
+    const collectTimelines = () => _retainedTimelines.slice();
+
+    /* Render the timeline list. Rebuild only when the set of IDs changes. */
+    let lastTlSig = '';
+    const renderTimelines = () => {
+      const tls = collectTimelines();
+      const sig = tls.map((t) => t.vars.id).join('|');
+      if (sig !== lastTlSig) {
+        lastTlSig = sig;
+        if (!tls.length) {
+          listTl.innerHTML = '<div class="empty">no named timelines</div>';
+        } else {
+          listTl.innerHTML = tls.map((_, i) => `
+            <div class="row" data-tl="${i}">
+              <div class="row-head">
+                <span class="dot"></span>
+                <span class="name"></span>
+                <span class="tag tag-dur"></span>
+              </div>
+              <div class="bar"><div class="fill"></div></div>
+              <div class="ctrls">
+                <button class="btn" data-tact="play">▶</button>
+                <button class="btn" data-tact="pause">⏸</button>
+                <button class="btn" data-tact="restart">⟲</button>
+                <button class="btn" data-tact="ts" data-v="0.25">¼×</button>
+                <button class="btn" data-tact="ts" data-v="0.5">½×</button>
+                <button class="btn" data-tact="ts" data-v="1">1×</button>
+                <button class="btn" data-tact="ts" data-v="2">2×</button>
+              </div>
+            </div>
+          `).join('');
+          listTl.querySelectorAll('.row').forEach((row, i) => {
+            const tl = tls[i];
+            row.querySelector('.name').textContent = tl.vars.id;
+            row.querySelector('.tag-dur').textContent = tl.duration().toFixed(2) + 's';
+            row.querySelectorAll('[data-tact]').forEach((b) => {
+              b.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const a = b.dataset.tact;
+                if (a === 'play')    tl.play();
+                if (a === 'pause')   tl.pause();
+                if (a === 'restart') tl.restart();
+                if (a === 'ts')      tl.timeScale(parseFloat(b.dataset.v));
+              });
+            });
+          });
+        }
+      }
+      /* Update live progress on each timeline row. */
+      listTl.querySelectorAll('.row').forEach((row, i) => {
+        const tl = tls[i]; if (!tl) return;
+        row.querySelector('.dot').classList.toggle('active', tl.isActive());
+        row.querySelector('.fill').style.width = (tl.progress() * 100).toFixed(1) + '%';
+      });
+    };
+
+    /* Render the ScrollTrigger list. */
+    let lastStSig = '';
+    const renderTriggers = () => {
+      if (!has.scrollTrigger) {
+        listSt.innerHTML = '<div class="empty">ScrollTrigger not loaded</div>';
+        return;
+      }
+      const sts = ScrollTrigger.getAll();
+      const sig = sts.length + ':' + sts.map((s) => s.trigger && s.trigger.tagName).join(',');
+      if (sig !== lastStSig) {
+        lastStSig = sig;
+        if (!sts.length) {
+          listSt.innerHTML = '<div class="empty">no triggers</div>';
+        } else {
+          listSt.innerHTML = sts.map((_, i) => `
+            <div class="row" data-st="${i}">
+              <div class="row-head">
+                <span class="dot"></span>
+                <span class="name"></span>
+                <span class="tag tag-mode"></span>
+              </div>
+              <div class="bar"><div class="fill"></div></div>
+            </div>
+          `).join('');
+          listSt.querySelectorAll('.row').forEach((row, i) => {
+            const st = sts[i];
+            const t = st.trigger;
+            const label = t
+              ? (t.id ? '#' + t.id
+                : t.className && typeof t.className === 'string' && t.className.split(' ')[0]
+                  ? '.' + t.className.split(' ').filter(Boolean)[0]
+                  : t.tagName.toLowerCase())
+              : '(no trigger)';
+            row.querySelector('.name').textContent = label;
+            row.querySelector('.tag-mode').textContent =
+              st.vars.scrub ? 'scrub' : (st.vars.pin ? 'pin' : (st.vars.once ? 'once' : ''));
+            row.addEventListener('mouseenter', () => setOutline(t));
+            row.addEventListener('mouseleave', () => setOutline(null));
+          });
+        }
+      }
+      /* Update live progress on each ST row. */
+      listSt.querySelectorAll('.row').forEach((row, i) => {
+        const st = sts[i]; if (!st) return;
+        row.querySelector('.dot').classList.toggle('active', st.isActive);
+        row.querySelector('.fill').style.width = (st.progress * 100).toFixed(1) + '%';
+      });
+    };
+
+    /* Tie updates to the GSAP ticker (cheap, frame-rate paced). */
+    const update = () => { renderTimelines(); renderTriggers(); };
+    update();
+    gsap.ticker.add(update);
+  }
+
+  /* ── Dev page nav — temporary floating anchor menu ─────────────────────
+     Auto-discovers page sections (by aria-label / class), builds a small
+     fixed pill-list on the right edge. Active section highlighted via
+     IntersectionObserver. Entire thing is inline-styled so it can't be
+     broken by changes to style.css.
+     To remove: delete this function and its call in init(). */
+  function runDevNav() {
+    const SECTIONS = [
+      { label: 'Hero',         sel: '#heroIntro' },
+      { label: 'Credentials',  sel: '.intro[aria-label="Credentials"]' },
+      { label: 'Video',        sel: '[data-video-bleed]' },
+      { label: 'About',        sel: '.intro[aria-label="About the project"]' },
+      { label: 'Highlights',   sel: '.gallery' },
+      { label: 'Our Method',   sel: '.method--stack' },
+      { label: 'Tags',         sel: '.tags' },
+      { label: 'Related',      sel: '.related' },
+      { label: 'Footer',       sel: '.footer' },
+    ]
+      .map(s => ({ label: s.label, el: document.querySelector(s.sel) }))
+      .filter(s => s.el);
+
+    if (!SECTIONS.length) return;
+
+    /* ── Container ───────────────────────────────────────────────────── */
+    const wrap = document.createElement('nav');
+    wrap.setAttribute('aria-label', 'Dev navigation');
+    Object.assign(wrap.style, {
+      position:        'fixed',
+      top:             '50%',
+      right:           '14px',
+      transform:       'translateY(-50%)',
+      zIndex:          '99998',
+      display:         'flex',
+      flexDirection:   'column',
+      gap:             '1px',
+      background:      'rgba(8,8,8,0.78)',
+      backdropFilter:  'blur(14px)',
+      WebkitBackdropFilter: 'blur(14px)',
+      borderRadius:    '12px',
+      padding:         '7px 5px',
+      boxShadow:       '0 4px 24px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.08)',
+      pointerEvents:   'auto',
+      userSelect:      'none',
+    });
+
+    /* ── Section buttons ─────────────────────────────────────────────── */
+    const BTN_BASE  = { color: 'rgba(255,255,255,0.52)', background: 'transparent' };
+    const BTN_HOVER = { color: 'rgba(255,255,255,0.9)',  background: 'rgba(255,255,255,0.08)' };
+    const BTN_ACTIVE= { color: '#fff',                   background: 'rgba(14,31,216,0.55)' };  /* accent blue */
+
+    SECTIONS.forEach(({ label, el }) => {
+      const btn = document.createElement('button');
+      btn.textContent = label;
+      Object.assign(btn.style, {
+        display:     'block',
+        width:       '100%',
+        padding:     '5px 11px',
+        background:  BTN_BASE.background,
+        border:      'none',
+        borderRadius:'7px',
+        color:       BTN_BASE.color,
+        fontFamily:  'system-ui, -apple-system, "Helvetica Neue", sans-serif',
+        fontSize:    '11px',
+        fontWeight:  '500',
+        lineHeight:  '1.3',
+        letterSpacing: '0.01em',
+        textAlign:   'left',
+        cursor:      'pointer',
+        whiteSpace:  'nowrap',
+        transition:  'color 0.12s, background 0.12s',
+        outline:     'none',
+      });
+
+      let isActive = false;
+
+      const applyState = () => {
+        const s = isActive ? BTN_ACTIVE : BTN_BASE;
+        btn.style.color      = s.color;
+        btn.style.background = s.background;
+      };
+
+      btn.addEventListener('mouseenter', () => {
+        btn.style.color      = BTN_HOVER.color;
+        btn.style.background = BTN_HOVER.background;
+      });
+      btn.addEventListener('mouseleave', applyState);
+
+      btn.addEventListener('click', () => {
+        const targetY = el.getBoundingClientRect().top + window.scrollY - 20;
+        // If Lenis is running and not stopped, use it for smooth scroll.
+        // On page load the hero locks Lenis, so fall back to native scroll.
+        if (lenis && !lenis.isStopped) {
+          lenis.scrollTo(el, { offset: -20, duration: 1.1,
+            easing: t => 1 - Math.pow(1 - t, 4) });
+        } else {
+          window.scrollTo({ top: targetY, behavior: 'smooth' });
+        }
+      });
+
+      el.__devNavBtn    = btn;
+      el.__devNavActive = (v) => { isActive = v; applyState(); };
+      wrap.appendChild(btn);
+    });
+
+    document.body.appendChild(wrap);
+
+    /* ── Active tracking via IntersectionObserver ────────────────────── */
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.target.__devNavActive) e.target.__devNavActive(e.isIntersecting);
+        });
+      }, { threshold: 0.12 });
+      SECTIONS.forEach(({ el }) => io.observe(el));
+    }
+  }
+
+  /* ── Footer ghost buttons — perimeter stroke draw on hover ─────────────
+     The inner <path> traces the button's actual rectangle in pixel-space (set
+     by JS so it scales cleanly with the button). At rest the dash is offset by
+     its full length so nothing renders. On mouseenter GSAP tweens dashoffset
+     → 0 so the stroke draws clockwise starting at the top-left corner. */
+  function runFooterButtons() {
+    if (!has.gsap) return;
+    document.querySelectorAll('[data-ghost-cta]').forEach((btn) => {
+      const svg  = btn.querySelector('.footer__cta-stroke');
+      const path = svg && svg.querySelector('path');
+      if (!path) return;
+
+      const sync = () => {
+        const r = btn.getBoundingClientRect();
+        const w = r.width, h = r.height;
+        if (w <= 0 || h <= 0) return;
+        // Pixel-space viewBox so the path traces the button exactly. Inset by
+        // stroke-width/2 (0.75) so the 1.5px stroke sits fully inside bounds.
+        svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+        svg.setAttribute('preserveAspectRatio', 'none');
+        const inset = 0.75;
+        path.setAttribute('d',
+          `M ${inset} ${inset} L ${w - inset} ${inset} L ${w - inset} ${h - inset} L ${inset} ${h - inset} Z`
+        );
+        const len = path.getTotalLength();
+        path.style.strokeDasharray  = String(len);
+        path.style.strokeDashoffset = String(len);
+        btn._strokeLen = len;
+      };
+      sync();
+      if ('ResizeObserver' in window) new ResizeObserver(sync).observe(btn);
+
+      btn.addEventListener('mouseenter', () => {
+        gsap.to(path, { strokeDashoffset: 0, duration: 0.65, ease: 'power2.out', overwrite: true });
+      });
+      btn.addEventListener('mouseleave', () => {
+        gsap.to(path, { strokeDashoffset: btn._strokeLen, duration: 0.45, ease: 'power2.in', overwrite: true });
+      });
+    });
+  }
+
+  /* ── Footer city labels — scroll-into-view mask-up reveal ───────────────
+     Mirrors the services-list reveal: text starts shifted off-canvas inside
+     an overflow-hidden mask, slides up to 0 when the footer enters view. */
+  function runFooterCities() {
+    if (!has.gsap || !has.scrollTrigger) return;
+    const inners = document.querySelectorAll('.footer__city-inner');
+    if (!inners.length) return;
+
+    gsap.set(inners, { yPercent: 110 });
+
+    ScrollTrigger.create({
+      trigger: '.footer',
+      start: 'top 85%',
+      once: true,
+      onEnter() {
+        gsap.to(inners, {
+          yPercent: 0,
+          duration: 0.95,
+          ease: 'expo.out',
+          stagger: 0.12,
+        });
+      },
+    });
+  }
+
   /* ── Init — run phases in order ─────────────────────────────────────── */
   function init() {
     bootstrap();
     runCursor();
     runNavBehavior();
-    runSections();
-    runMethodReveal();
+    runDevNav();
+    // Gate scroll-driven animations on motion preference.
+    // gsap.matchMedia() auto-reverts all GSAP animations when the user's
+    // preference changes live (no page-reload needed).
+    if (has.gsap) {
+      gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+        runSections();
+        runMethodReveal();
+      });
+    }
     runRelated();
     runFooterMark();
+    runFooterButtons();
+    runFooterCities();
     runHeroIntro().then(afterHero);
+
+    // Mount the HUD eagerly — it discovers timelines/triggers reactively, so
+    // it doesn't need to wait for the hero to finish. Small delay gives the
+    // initial wave of ScrollTrigger.create() calls a chance to register.
+    if (GSAP_DEBUG) setTimeout(runGsapHUD, 100);
   }
 
   if (document.readyState === 'loading') {
@@ -1194,6 +2113,17 @@
   window.addEventListener('resize', () => {
     if (window.ScrollTrigger) ScrollTrigger.refresh();
   }, { passive: true });
+
+  /* Full-load refresh: images settle late so the page grows after the
+     initial ScrollTrigger pass. Refresh once everything is in. If the
+     document already finished loading by the time we reach this code,
+     refresh on the next frame; otherwise wait for the load event. */
+  const fullRefresh = () => { if (window.ScrollTrigger) ScrollTrigger.refresh(); };
+  if (document.readyState === 'complete') {
+    requestAnimationFrame(fullRefresh);
+  } else {
+    window.addEventListener('load', fullRefresh, { once: true });
+  }
 
   /* Dev-console handle. */
   Object.defineProperty(window, '__dzzz', {

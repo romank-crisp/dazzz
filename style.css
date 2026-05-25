@@ -17,36 +17,24 @@
   --rule: color-mix(in srgb, var(--ink) 18%, transparent);
 
   /* — Typography ───────────────────────────────────────────────────────────
-     Two faces only:
-       --ff-serif → Instrument Serif (display headings, leads)
-       --ff-sans  → Instrument Sans  (UI, body, sub-headings, captions)
-     Legacy aliases (--ff-display, --ff-ui) kept so older selectors still work
-     during the refactor; removed once components are migrated.            */
+     Two faces:
+       --ff-serif → Instrument Serif (ALL headers, two sizes only)
+       --ff-sans  → Instrument Sans  (body, UI, captions)
+     Serif scale: exactly two steps —
+       --fs-serif-display → 114px max, uppercase   (large display header)
+       --fs-serif-italic  →  50px max, italic      (italic header)
+     All other Serif sizes have been removed. New work uses one of the two. */
   --ff-serif:   "Instrument Serif", "Times New Roman", serif;
   --ff-sans:    "Instrument Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --ff-ui:      var(--ff-sans);    /* legacy alias */
-  --ff-display: var(--ff-serif);   /* legacy alias */
 
   /* Body baseline (24 px target). Set on <body>, not <html>, to keep 1rem = 16px. */
   --fs-body:     clamp(18px, 1.67vw, 24px);
 
-  /* — Type scale ─────────────────────────────────────────────────────────── */
-  /* Mega serif — uppercase H1 + sentence-case H2 (editorial) */
-  --fs-mega-h1:  clamp(56px, 7.91vw, 114px);   /* "EN COULISSE" — Figma 113.947 */
-  --fs-mega-h2:  clamp(40px, 5.5vw,   80px);   /* sentence-case mega serif */
+  /* — Type scale (two Serif steps + Sans body scale) ─────────────────────── */
+  --fs-serif-display: clamp(56px, 7.91vw, 114px);  /* 114px CAPS  — large header */
+  --fs-serif-italic:  clamp(28px, 3.5vw,   50px);  /*  50px italic — italic header */
 
-  /* Sans heading scale (Instrument Sans) */
-  --fs-h1:       clamp(40px, 4.5vw, 64px);
-  --fs-h2:       clamp(32px, 3.5vw, 48px);
-  --fs-h3:       clamp(24px, 2.6vw, 36px);
-  --fs-h4:       clamp(20px, 2vw,   28px);
-  --fs-h5:       clamp(18px, 1.7vw, 22px);
-
-  /* Lead — Instrument Serif paragraph copy (large + small) */
-  --fs-lead:     clamp(22px, 2.2vw, 32px);
-  --fs-lead-sm:  clamp(18px, 1.7vw, 22px);
-
-  /* Body text scale — Instrument Sans */
+  /* Body text (Instrument Sans) */
   --fs-text-lg: clamp(20px, 1.85vw, 28px);
   --fs-text-md: clamp(18px, 1.67vw, 24px);    /* matches --fs-body */
   --fs-text-sm: clamp(13px, 1vw,    16px);
@@ -54,19 +42,7 @@
   /* CAPS / eyebrow — fixed at 13 px globally for consistent label scale */
   --fs-caps:     13px;
 
-  /* Legacy aliases (kept while migrating) */
-  --fs-title:    clamp(7rem, 15.3vw, 220px);
-  --fs-display:  clamp(3rem,   6vw,  7rem);
-  --fs-stat:     clamp(3.5rem, 7.5vw, 9rem);
-  --fs-eyebrow:  0.75rem;
-  --fs-caption:  14px;
-
-  --lh-title:   0.92;
-  --lh-display: 1.05;
-  --lh-stat:    1.2;
   --lh-body:    1.45;
-
-  --tracking-eyebrow: 0.18em;
 
   /* — Layout --------------------------------------------------------------- */
   --gutter:     clamp(1.25rem, 2vw, 2.5rem);
@@ -92,7 +68,7 @@ html, body {
   padding: 0;
   background: var(--cream);
   color: var(--ink);
-  font-family: var(--ff-ui);
+  font-family: var(--ff-sans);
   line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -194,7 +170,7 @@ button {
   background: none;
   border: 0;
   color: inherit;
-  cursor: pointer;
+  cursor: none;          /* keep the custom-cursor regime — no native pointer */
   padding: 0;
 }
 
@@ -209,8 +185,7 @@ button {
    Compose by class:
      <h1 class="mega-h1">EN COULISSE</h1>      ← serif uppercase
      <h2 class="mega-h2">Hall of four movements</h2>  ← serif sentence
-     <p class="lead">…</p>          ← serif large lead
-     <p class="lead-sm">…</p>       ← serif small lead
+     <p class="lead">…</p>          ← serif lead
      <h2 class="h2">Section</h2>    ← sans heading
      <p class="text-large">…</p>    ← sans body, oversized
      <p class="text">…</p>          ← sans body, default (24 px)
@@ -218,51 +193,30 @@ button {
      <span class="caps">label</span> ← uppercase tracking
    =========================================================================== */
 
-/* — Mega serif (Instrument Serif) ─────────────────────────────────────── */
+/* — Serif headers (Instrument Serif) — two sizes only ─────────────────────
+   .mega-h1 → 114px CAPS  (large header)
+   .mega-h2 →  50px italic (italic header)
+   No other Serif size is allowed; if a component needs Serif it picks one
+   of these two utilities. */
 .mega-h1, .mega-h2 {
   font-family: var(--ff-serif);
   font-weight: 400;
-  font-style: normal;
   color: var(--ink);
   margin: 0;
 }
 .mega-h1 {
-  font-size: var(--fs-mega-h1);
+  font-size: var(--fs-serif-display);
+  font-style: normal;
   line-height: 1.03;
   letter-spacing: -0.03em;
   text-transform: uppercase;
 }
 .mega-h2 {
-  font-size: var(--fs-mega-h2);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-}
-
-/* — Sans heading scale (Instrument Sans) ──────────────────────────────── */
-.h1, .h2, .h3, .h4, .h5 {
-  font-family: var(--ff-sans);
-  font-weight: 500;
-  color: var(--ink);
-  margin: 0;
+  font-size: var(--fs-serif-italic);
+  font-style: italic;
+  line-height: 1.1;
   letter-spacing: -0.015em;
 }
-.h1 { font-size: var(--fs-h1); line-height: 1.05; }
-.h2 { font-size: var(--fs-h2); line-height: 1.1; }
-.h3 { font-size: var(--fs-h3); line-height: 1.15; }
-.h4 { font-size: var(--fs-h4); line-height: 1.2; letter-spacing: -0.01em; }
-.h5 { font-size: var(--fs-h5); line-height: 1.25; letter-spacing: -0.005em; }
-
-/* — Lead paragraphs (Instrument Serif) ────────────────────────────────── */
-.lead, .lead-sm {
-  font-family: var(--ff-serif);
-  font-weight: 400;
-  font-style: normal;
-  color: var(--ink);
-  margin: 0;
-}
-.lead    { font-size: var(--fs-lead);    line-height: 1.2;  letter-spacing: -0.015em; }
-.lead-sm { font-size: var(--fs-lead-sm); line-height: 1.3;  letter-spacing: -0.01em; }
-.lead em, .lead-sm em { font-style: italic; }
 
 /* — Body text (Instrument Sans) ───────────────────────────────────────── */
 .text-large, .text, .text-small {
@@ -291,64 +245,16 @@ button {
   color: var(--ink-55);
   display: inline-block;
 }
-.caps--solid { color: var(--ink); }
-[data-theme="ink"] .caps        { color: var(--cream-55); }
-[data-theme="ink"] .caps--solid { color: var(--cream); }
+[data-theme="ink"] .caps { color: var(--cream-55); }
 
-/* — Theme inversion utilities ─────────────────────────────────────────── */
+/* — Theme inversion (ink panels) ─────────────────────────────────────── */
 [data-theme="ink"] .mega-h1,
 [data-theme="ink"] .mega-h2,
-[data-theme="ink"] .h1, [data-theme="ink"] .h2,
-[data-theme="ink"] .h3, [data-theme="ink"] .h4,
-[data-theme="ink"] .h5,
-[data-theme="ink"] .lead, [data-theme="ink"] .lead-sm,
-[data-theme="ink"] .text-large, [data-theme="ink"] .text {
+[data-theme="ink"] .text-large,
+[data-theme="ink"] .text {
   color: var(--cream);
 }
 [data-theme="ink"] .text-small { color: var(--cream-55); }
-
-
-/* ───────────── Legacy primitives (kept while migrating) ───────────── */
-.eyebrow {                                  /* legacy → use .caps */
-  font-family: var(--ff-sans);
-  font-weight: 500;
-  font-size: var(--fs-caps);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-55);
-}
-.eyebrow--solid { color: var(--ink); }
-[data-theme="ink"] .eyebrow { color: var(--cream-55); }
-[data-theme="ink"] .eyebrow--solid { color: var(--cream); }
-
-.display {                                  /* legacy display class */
-  font-family: var(--ff-serif);
-  font-weight: 400;
-  font-style: normal;
-  font-size: var(--fs-display);
-  line-height: var(--lh-display);
-  letter-spacing: -0.01em;
-}
-
-.title {
-  font-family: var(--ff-serif);
-  font-style: normal;
-  font-weight: 400;
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  margin: 0;
-}
-
-.stat-num {
-  font-family: var(--ff-serif);
-  font-style: normal;
-  font-weight: 400;
-  font-size: var(--fs-stat);
-  line-height: var(--lh-stat);
-  letter-spacing: -0.02em;
-}
 
 /* ---------------------------------------------------------------------------
    Reveal primitives — pre-state for entrance animations.
@@ -440,30 +346,105 @@ html:not([data-ready]) .split-char { opacity: 0; }
   display: flex;
   flex-direction: column;
   gap: clamp(12px, 1.2vw, 17px);
-  font-family: var(--ff-ui);
+  font-family: var(--ff-sans);
   font-size: clamp(16px, 1.58vw, 23px);
   font-weight: 400;
   line-height: 1;
   color: var(--ink);
 }
 
-/* ─── Logo (SVG wordmark — Figma asset 139×97) ───────────── */
+/* ─── Logo (per-letter SVG assembly — DAZZZ stacked over UNIVERSE) ───── */
 .site-nav__logo {
   grid-column: 3 / span 2;
   display: flex;
   align-items: center;
+  justify-content: center;
 }
-.site-nav__wordmark {
-  width: clamp(80px, 9.65vw, 139px);   /* 9.65% of 1440 = 139 */
-  height: auto;
-  aspect-ratio: 138.938 / 96.9705;
-  display: block;
+.site-nav__wordmark.logo-mark {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;                              /* vertical breathing room between DAZZZ and UNIVERSE */
   user-select: none;
-  transition: width 0.6s var(--ease-out);
-  will-change: width;
+  /* Wrapper shifts + scales on compact so the DAZZZ word ends up tucked
+     into the top-left of the nav. */
+  transform: translateX(0) scale(1);
+  transform-origin: left center;
+  transition: transform 0.7s var(--ease-out);
+  will-change: transform;
 }
-.site-nav[data-scrolled="true"] .site-nav__wordmark {
-  width: clamp(40px, 4.83vw, 70px);   /* exactly half — the "2x small" mark */
+.logo-mark__row {
+  display: flex;
+  align-items: flex-end;
+  line-height: 0;
+  gap: 0;
+}
+/* Slight tracking between UNIVERSE letters — letter-spacing equivalent
+   for image-based glyphs. */
+.logo-mark__row--sub {
+  gap: 0.08em;
+}
+.logo-mark__letter {
+  display: block;
+  height: clamp(32px, 3.8vw, 60px);
+  width: auto;
+  /* Slower, more deliberate cascade. Per-letter delays are set on row
+     rules (below) so we can drive a DIFFERENT stagger order per
+     direction — CSS reads the target-state's delay during a transition. */
+  transition:
+    opacity   0.7s  var(--ease-inout),
+    transform 1.05s var(--ease-inout);
+  will-change: transform, opacity;
+}
+/* ── Default (expanded) delays → drive the REVERSE animation.
+       DAZZZ:   last Z first  (i = 4 → 0)
+       UNIVERSE: U first       (i = 0 → 7) */
+.logo-mark__row--main .logo-mark__letter {
+  transition-delay: calc((4 - var(--i, 0)) * 110ms);
+}
+.logo-mark__row--sub .logo-mark__letter {
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+.logo-mark__letter--sub {
+  height: clamp(12px, 1.5vw, 22px);
+}
+
+/* COMPACT state ─────────────────────────────────────────────
+   · The whole logo wrapper slides toward the left edge of the nav and
+     scales to ~½ (matches the previous "2× small" mark behaviour).
+   · DAZZZ letters stagger an additional slight scoot to the left.
+   · UNIVERSE letters individually shift right + fade out, staggered. */
+/* Wrapper itself doesn't move/scale — letters do the work. */
+.site-nav[data-scrolled="true"] .site-nav__wordmark.logo-mark {
+  transform: none;
+}
+/* ── Compact-state delays → drive the FORWARD animation.
+       DAZZZ:   D first      (i = 0 → 4)
+       UNIVERSE: last E first (i = 7 → 0) */
+.site-nav[data-scrolled="true"] .logo-mark__row--main .logo-mark__letter {
+  transform: translateX(var(--logo-shift-x, -200px));
+  opacity: 0;
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+.site-nav[data-scrolled="true"] .logo-mark__row--sub .logo-mark__letter {
+  transform: translateX(1.6em);
+  opacity: 0;
+  transition-delay: calc((7 - var(--i, 0)) * 110ms);
+}
+
+/* Dark-theme: invert letters (SVG fills are accent blue → flip to white). */
+body[data-nav-theme="dark"] .logo-mark__letter {
+  filter: brightness(0) invert(1);
+}
+
+/* a11y-only label. */
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  clip: rect(0 0 0 0);
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 /* ─── Nav link groups (About/Work, Clients/Awards, Contact) ─── */
@@ -482,7 +463,8 @@ html:not([data-ready]) .split-char { opacity: 0; }
    The link rows are wrapped in .nav-word with height: 1.15em (the mask
    wrapper for the hover effect), so the phantom must match 1.15em — using
    the bare font-size is 3 px short and pulls Contact us down ~1.7 px. */
-.site-nav__group--contact::after {
+.site-nav__group--contact::after,
+.site-nav__lang::after {
   content: '';
   display: block;
   font-size: clamp(16px, 1.58vw, 23px);   /* anchor 1em to the link size */
@@ -492,7 +474,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
 /* ─── Shared link style ─────────────────────────────────────── */
 .site-nav__link {
   display: inline-block;          /* atomic block so the whole link stays on one line */
-  font-family: var(--ff-ui);
+  font-family: var(--ff-sans);
   font-size: clamp(16px, 1.58vw, 23px);
   font-weight: 400;
   line-height: 1;
@@ -518,6 +500,11 @@ html:not([data-ready]) .split-char { opacity: 0; }
   line-height: 1.15;            /* host descenders ("g", "p") */
   height: 1.15em;               /* clip to a single row — the mask */
   vertical-align: bottom;
+  /* Hover scale, staggered per-word via --i set in JS. */
+  transform: scale(1);
+  transform-origin: center bottom;
+  transition: transform 0.5s cubic-bezier(0.7, 0, 0.16, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
 }
 .nav-word__inner {
   display: block;
@@ -554,11 +541,18 @@ html:not([data-ready]) .split-char { opacity: 0; }
 .site-nav__link:focus-visible .nav-word__inner {
   transform: translateY(-50%);
 }
+/* Scale-up of each word on hover, staggered word-by-word. */
+.site-nav__link:hover .nav-word,
+.site-nav__link:focus-visible .nav-word {
+  transform: scale(1.12);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-word__inner { transition: none; }
+  .nav-word, .nav-word__inner { transition: none; }
   .site-nav__link:hover  .nav-word__inner,
   .site-nav__link:focus-visible .nav-word__inner { transform: none; }
+  .site-nav__link:hover  .nav-word,
+  .site-nav__link:focus-visible .nav-word { transform: none; }
   .site-nav__link:hover .nav-word__row--alt { color: inherit; }
 }
 
@@ -582,6 +576,144 @@ html:not([data-ready]) .split-char { opacity: 0; }
     opacity   0.4s var(--ease-out),
     transform 0.4s var(--ease-out),
     visibility 0s  linear 0.4s;
+}
+
+/* ─── LANGUAGE SELECTOR ─────────────────────────────────────────────
+   Click on "English" toggles data-lang-open on the nav. The lang panel
+   OVERLAYS the menu in the same area — same width AND height as the
+   menu, no extension. Menu items stagger out, panel items stagger in. */
+
+/* Smooth out — descriptor + logo + middle link groups + lang group fade
+   and rise out with a per-item stagger using their existing `--i` index.
+   Reverse stagger (highest --i leaves first) so the visual flow is
+   right-to-left, matching the panel opening from the language trigger. */
+.site-nav__descriptor,
+.site-nav__logo,
+.site-nav__group,
+.site-nav__lang {
+  transition:
+    opacity    0.55s var(--ease-inout),
+    transform  0.6s  var(--ease-inout),
+    visibility 0s    linear 0.55s;
+}
+.site-nav[data-lang-open="true"] .site-nav__descriptor,
+.site-nav[data-lang-open="true"] .site-nav__logo,
+.site-nav[data-lang-open="true"] .site-nav__group,
+.site-nav[data-lang-open="true"] .site-nav__lang {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-10px);
+  /* Reverse cascade: items with higher --i (further right) exit first. */
+  transition-delay: calc((4 - var(--i, 0)) * 55ms);
+}
+/* When the drawer closes, items return with a forward stagger so the
+   leftmost descriptor reappears first and the language trigger last. */
+.site-nav:not([data-lang-open="true"]) .site-nav__descriptor,
+.site-nav:not([data-lang-open="true"]) .site-nav__logo,
+.site-nav:not([data-lang-open="true"]) .site-nav__group,
+.site-nav:not([data-lang-open="true"]) .site-nav__lang {
+  transition-delay: calc(var(--i, 0) * 55ms + 100ms);
+}
+
+/* ── Lang panel — overlays the nav content area, same W + H ─────── */
+.site-nav__lang-drawer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 32px);
+  padding: 0 clamp(20px, 2.85vw, 41px);
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+  transition: opacity 0.25s var(--ease-inout);
+  /* When CLOSING: drawer fades out AFTER the per-item stagger finishes
+     so each option/close button can play its full reverse animation. */
+  transition-delay: 0.4s;
+}
+.site-nav[data-lang-open="true"] .site-nav__lang-drawer {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 0.08s;               /* opening: drawer fades in fast */
+}
+
+/* "Languages" eyebrow — left of the row. */
+.site-nav__lang-eyebrow {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--ink-55);
+}
+/* Close button — right of the row. */
+.site-nav__lang-close {
+  flex: 0 0 auto;
+  align-self: center;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 500;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: none;
+  white-space: nowrap;
+}
+body[data-nav-theme="dark"] .site-nav__lang-close {
+  color: #EFEAE2;
+}
+
+.site-nav__lang-grid {
+  /* Fills all remaining space between eyebrow and close — spreads the
+     languages across the full page width via justify-content. */
+  flex: 1 1 0;
+  min-width: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: clamp(4px, 0.6vw, 12px);
+}
+/* Slightly smaller text for language options so 12 of them fit in the
+   single full-width row without overflow. */
+.site-nav__lang-option {
+  font-size: clamp(13px, 1.2vw, 18px);
+  cursor: none;
+}
+.site-nav__lang-grid li {
+  flex: 0 0 auto;
+}
+/* Lang options inherit text size + style + hover from .site-nav__link. */
+.site-nav__lang-option {
+  cursor: none;
+}
+
+/* Per-item enter/leave stagger. Close button uses --i:0 so it appears
+   with the first language; subsequent options cascade in after. */
+.site-nav__lang-close,
+.site-nav__lang-option {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity   0.35s var(--ease-inout),
+    transform 0.4s  var(--ease-inout);
+  /* default (closed) delays — quick reverse exit */
+  transition-delay: calc((12 - var(--i, 0)) * 25ms);
+}
+.site-nav[data-lang-open="true"] .site-nav__lang-close,
+.site-nav[data-lang-open="true"] .site-nav__lang-option {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: calc(var(--i, 0) * 25ms + 150ms);
+}
+
+@media (max-width: 860px) {
+  .site-nav__lang-drawer { display: flex; flex-wrap: wrap; }
+  .site-nav__lang-grid   { grid-column: auto; }
 }
 
 /* ─── Language switcher ─────────────────────────────────────── */
@@ -785,12 +917,69 @@ html:not([data-ready]) .split-char { opacity: 0; }
   display: grid;
   grid-template-columns: 20% 80%;
   align-items: baseline;
-  padding: clamp(15px, 2.25vw, 33px) 0;  /* +50 % vs previous: more breathing room */
+  padding: clamp(12px, 1.8vw, 26px) 0;   /* −20 % vertical breathing */
   border-top: 1px solid var(--rule);
 }
 .info-row:first-child { border-top: none; padding-top: 0; }
 .info-row dt,
 .info-row dd { margin: 0; }
+
+/* Client link — uses the nav-word mask pattern (text slides up to reveal
+   arrow + accent-color alt row). Tuned for .text line-height (1.45) so the
+   mask exactly matches the surrounding paragraph metrics. */
+.info-client-link {
+  text-decoration: none;
+  display: inline-block;
+  color: inherit;
+  line-height: inherit;
+}
+.info-client-word {
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.45;
+  height: 1.45em;          /* clip to a single line — the mask */
+  vertical-align: bottom;
+}
+.info-client-word__inner {
+  display: block;
+  will-change: transform;
+  transform: translateY(0);
+  transition: transform 0.6s cubic-bezier(0.7, 0, 0.16, 1);
+}
+.info-client-word__row {
+  display: flex;
+  align-items: center;
+  height: 1.45em;
+  line-height: 1.45;
+  gap: 0.3em;
+}
+.info-client-word__row--alt {
+  color: var(--accent);
+}
+.info-client-word__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.85em;
+  height: 0.85em;
+  flex-shrink: 0;
+  color: var(--accent);
+}
+.info-client-word__icon svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 2;
+}
+.info-client-link:hover .info-client-word__inner,
+.info-client-link:focus-visible .info-client-word__inner {
+  transform: translateY(-50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-client-word__inner { transition: none; }
+  .info-client-link:hover .info-client-word__inner,
+  .info-client-link:focus-visible .info-client-word__inner { transform: none; }
+}
 
 .intro__indent { display: inline; padding-left: 5em; }
 
@@ -842,14 +1031,13 @@ html:not([data-ready]) .split-char { opacity: 0; }
 
 .synopsis {
   background: var(--cream);
-  /* Sits between the full-bleed video and the Method block — the previous
-     var(--section-y) padding (16rem) created a 62 vh empty gap. Tightened
-     so the lead paragraph + Method top breathing room land around ~33 vh. */
-  padding: clamp(40px, 5vw, 72px) var(--gutter);
+  /* Sits between the About block and Method — no border-top (the About
+     section closes cleanly). Bottom padding intentionally 0 so the gap
+     to Method is owned by .method's padding-top. */
+  padding: clamp(40px, 5vw, 72px) var(--gutter) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(3rem, 6vw, 5rem);
-  border-top: 1px solid var(--rule);
 }
 
 @media (min-width: 860px) {
@@ -860,13 +1048,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
   }
 }
 
-/* SYNOPSIS — layout only. The lead paragraph + credential rows pull
-   typography from .lead / .text / .caps utilities. */
-.synopsis .lead sup {
-  font-size: 0.55em;
-  vertical-align: super;
-  margin-left: 0.04em;
-}
+/* SYNOPSIS — layout only. Typography comes from .text and .caps utilities. */
 
 .synopsis__table {
   margin: 0;
@@ -955,7 +1137,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
 
 .method {
   background: var(--cream);
-  padding-top: 32px;           /* small breathing room — synopsis above carries the air */
+  padding-top: 10vh;           /* total gap to About/Synopsis content above */
 }
 .method--stack {
   position: relative;
@@ -991,47 +1173,56 @@ html:not([data-ready]) .split-char { opacity: 0; }
 .method-card[data-card-index="6"] { z-index: 6; }
 .method-card[data-card-index="7"] { z-index: 7; }
 
+/* 3-col layout: title | number | body — the number now sits in flow,
+   centred between the two text columns instead of floating as a
+   decorative background flourish. */
 .method-card__head {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr auto 1fr;
   gap: clamp(40px, 5vw, 80px);
   align-items: center;
   position: relative;
 }
 .method-card__num {
-  position: absolute;
-  top: 50%;
-  transform: translateY(calc(-50% + 80px));
+  position: static;                          /* in-flow — was absolute */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-family: var(--ff-serif);
   font-style: italic;
-  font-size: clamp(160px, 20vw, 340px);
+  font-size: clamp(140px, 16vw, 260px);     /* trimmed slightly so flow sits comfortably */
   line-height: 1;
   color: var(--accent);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
-  z-index: 0;
+  z-index: 1;                                /* in front of card surfaces */
   overflow: hidden;
   padding: 0.25em 0.1em;
   margin: -0.25em -0.1em;
-  /* left set per-card by JS */
 }
 .method-card__num__inner {
   display: inline-block;
   will-change: transform;
 }
 
+/* Visual order: title (1) → number (2) → body (3) without rewriting
+   the markup of all 7 cards. The number still comes first in the DOM
+   but renders between title and body via `order`. */
 .method-card__title {
   position: relative;
   z-index: 1;
   margin: 0;
   max-width: 18ch;
+  order: 1;
 }
+.method-card__num   { order: 2; }
 .method-card__body {
   position: relative;
   z-index: 1;
   margin: 0;
   max-width: 52ch;
+  order: 3;
 }
 
 .method-card__media {
@@ -1093,6 +1284,99 @@ html:not([data-ready]) .split-char { opacity: 0; }
      · pointer-parallax: JS shifts the image opposite to mouse position
        inside the card, creating a parallax depth feel.
    ─────────────────────────────────────────────────────────────── */
+/* ─── SERVICES & DELIVERABLES ─────────────────────────────────────────
+   Two-column block under the showreel. Header is full-width.
+   Creative Studio (L): text on top, image below.
+   Event Buro (R):    image on top, text below.
+   Lists animate line-by-line on scroll (see runSections in main.js). */
+.services {
+  position: relative;
+  background: var(--cream);
+  padding: clamp(80px, 10vw, 160px) clamp(20px, 2.85vw, 41px);
+}
+.services__header {
+  margin-bottom: clamp(48px, 6vw, 96px);
+}
+.services__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: clamp(20px, 2.5vw, 40px);
+  text-transform: uppercase;
+  white-space: nowrap;
+  margin: 0;
+  color: var(--ink);
+}
+.services__title-italic {
+  font-style: italic;
+  color: var(--ink);
+}
+
+.services__grid {
+  display: grid;
+  grid-template-columns: 40vw 40vw;
+  justify-content: space-between;
+  gap: clamp(40px, 5vw, 80px);
+  align-items: stretch;
+}
+.services__col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(40px, 5vw, 80px);
+  min-height: 80vh;
+}
+
+.services__group {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.4vw, 22px);
+}
+.services__group .caps {
+  margin: 0;
+}
+.services__rule {
+  display: block;
+  width: 100%;
+  height: 0;
+  border-top: 1px solid var(--ink);
+}
+.services__list {
+  list-style: none;
+  margin: clamp(20px, 2vw, 32px) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 0.9vw, 14px);
+}
+.services__list li {
+  font-family: var(--ff-serif);
+  font-size: clamp(22px, 2.2vw, 32px);
+  line-height: 1.25;
+  color: var(--ink);
+  /* Each list line is masked individually for the scroll-in animation. */
+  overflow: hidden;
+}
+.services__list li > span {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.services__image {
+  margin: 0;
+  flex: 1 1 auto;
+  background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  background-size: cover;
+  background-position: center;
+  border-radius: 2px;
+  min-height: clamp(260px, 32vw, 440px);
+}
+
+@media (max-width: 860px) {
+  .services__grid { grid-template-columns: 1fr; }
+  .services__col  { min-height: 0; }
+  .services__title { white-space: normal; }
+}
+
 .related {
   position: relative;
   width: 100%;
@@ -1116,12 +1400,38 @@ html:not([data-ready]) .split-char { opacity: 0; }
   font-style: italic;
   color: var(--ink);
 }
+
+/* Title row: "RELATED & SIMILAR ——————— PROJECTS"
+   Flexible hairline fills the gap between the upright text and the
+   italic word. Whole title set in uppercase to match the design. */
+.related__title {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.5vw, 40px);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.related__title-text {
+  flex: 0 0 auto;
+}
+.related__title-italic {
+  flex: 0 0 auto;
+}
+.related__title-rule {
+  flex: 1 1 0;
+  height: 0;
+  border-top: 1px solid currentColor;
+  /* Optical centering against cap-height of the surrounding letterforms. */
+  align-self: center;
+  transform: translateY(-0.04em);
+}
 .related__rail {
   display: flex;
-  gap: clamp(20px, 2vw, 32px);
-  padding: 0 clamp(20px, 2.85vw, 41px);
+  gap: clamp(16px, 2vw, 32px);
+  padding: 0 clamp(20px, 2.85vw, 41px);     /* matches page L/R rhythm */
+  width: 100vw;
+  box-sizing: border-box;
   align-items: stretch;
-  will-change: transform;
 }
 .related__mark {
   display: inline-block;
@@ -1133,9 +1443,9 @@ html:not([data-ready]) .split-char { opacity: 0; }
 .related__card {
   position: relative;
   display: block;
-  flex: 0 0 auto;
-  width: clamp(420px, 42vw, 620px);
-  height: clamp(520px, 60vh, 760px);
+  flex: 1 1 0;
+  min-width: 0;                 /* allow flex to shrink card down evenly */
+  height: clamp(420px, 50vh, 620px);
   overflow: hidden;
   border-radius: 4px;
   text-decoration: none;
@@ -1172,7 +1482,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
   margin: 0;
   z-index: 3;
   font-family: var(--ff-serif);
-  font-size: clamp(28px, 3vw, 48px);
+  font-size: var(--fs-serif-italic);   /* italic header — 50px */
   font-weight: 400;
   font-style: italic;
   line-height: 1.05;
@@ -1207,6 +1517,22 @@ html:not([data-ready]) .split-char { opacity: 0; }
   padding: clamp(60px, 8vw, 120px) clamp(20px, 2.85vw, 41px);
   box-sizing: border-box;
 }
+
+/* Accent-blue 48×48 square divider between Tags and Related, with 48px
+   top/bottom padding. Aligned to the same horizontal rhythm as page content. */
+.accent-mark {
+  display: flex;
+  align-items: center;
+  padding: 48px clamp(20px, 2.85vw, 41px);
+  background: var(--cream);
+  box-sizing: border-box;
+}
+.accent-mark__square {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background: var(--accent);
+}
 .tags__list {
   list-style: none;
   margin: 0;
@@ -1222,7 +1548,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
   padding: clamp(8px, 0.7vw, 12px) clamp(14px, 1.4vw, 22px);
   border: 1px solid var(--rule);
   border-radius: 6px;
-  font-family: var(--ff-ui);
+  font-family: var(--ff-sans);
   font-size: clamp(16px, 1.4vw, 22px);
   font-weight: 400;
   line-height: 1;
@@ -1234,6 +1560,53 @@ html:not([data-ready]) .split-char { opacity: 0; }
 .tag:hover {
   background-color: var(--ink);
   color: var(--cream);
+}
+
+/* ─── Floating "next panel" arrow — appears centered at the bottom of the
+   viewport during the pinned highlights horizontal scroll.
+   Transitions in/out via .gallery-arrow--visible toggled by JS. ──── */
+.gallery-arrow {
+  position: fixed;
+  bottom: clamp(28px, 4vw, 52px);
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 200;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(239, 234, 226, 0.12);
+  border: 1px solid rgba(239, 234, 226, 0.30);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cream);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition:
+    opacity   0.45s var(--ease-out),
+    transform 0.45s var(--ease-out),
+    background 0.25s ease;
+  cursor: none;
+}
+.gallery-arrow--visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateX(-50%) translateY(0);
+}
+.gallery-arrow:hover {
+  background: rgba(239, 234, 226, 0.22);
+}
+.gallery-arrow svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  flex-shrink: 0;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .gallery-arrow { cursor: auto; }
 }
 
 .gallery__eyebrow {
@@ -1283,7 +1656,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
   position: relative;
   height: 100vh;
   overflow: hidden;
-  background: var(--ink);
+  background: #1d1c1a;      /* warm anthracite — matches hl-panel */
   color: var(--cream);
   margin-top: clamp(2rem, 4vw, 4rem);
 }
@@ -1318,20 +1691,9 @@ html:not([data-ready]) .split-char { opacity: 0; }
   padding-block: 0;
 }
 .gallery__panel--text > * { width: 100%; max-width: 60ch; }
-.gallery__panel--text .eyebrow { color: var(--cream-55); margin-bottom: 1.5rem; display: block; }
-.gallery__panel-title {
-  font-family: var(--ff-display);
-  font-weight: 400;
-  font-size: clamp(2.5rem, 5vw, 5.5rem);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  margin: 0 0 1.5rem;
-  color: var(--cream);
-}
-.gallery__panel-title em { font-style: italic; }
 .gallery__panel-body {
-  font-family: var(--ff-ui);
-  color: var(--cream-55);
+  font-family: var(--ff-sans);
+  color: rgba(15, 14, 12, 0.6);
   font-size: var(--fs-body);
   margin: 0;
 }
@@ -1365,7 +1727,7 @@ html:not([data-ready]) .split-char { opacity: 0; }
   justify-content: center;
   /* horizontal padding only — vertical space handled by space-evenly inside columns */
   padding: 0 clamp(2.5rem, 6vw, 6rem);
-  background: var(--ink);
+  background: #1d1c1a;      /* dark anthracite — matches gallery pin */
   gap: clamp(2rem, 5vw, 6rem);
 }
 
@@ -1402,12 +1764,14 @@ html:not([data-ready]) .split-char { opacity: 0; }
 }
 
 .callout-num {
-  font-family: var(--ff-serif);            /* Instrument Serif */
+  font-family: var(--ff-serif);
   font-weight: 400;
-  font-size: clamp(3rem, 5.4vw, 5.5rem);
+  font-style: normal;
+  font-size: var(--fs-serif-display);      /* 114px display — large header */
+  text-transform: uppercase;
   line-height: 0.9;
-  letter-spacing: -0.01em;
-  color: var(--cream);                     /* creamy white on the dark panels */
+  letter-spacing: -0.03em;
+  color: var(--cream);                     /* light on dark gallery */
   white-space: nowrap;
 }
 
@@ -1415,16 +1779,16 @@ html:not([data-ready]) .split-char { opacity: 0; }
   font-family: var(--ff-serif);
   font-style: italic;
   font-weight: 400;
-  font-size: clamp(2rem, 3.4vw, 3.6rem);
-  line-height: 0.95;
-  letter-spacing: -0.01em;
+  font-size: var(--fs-serif-italic);       /* 50px italic header */
+  line-height: 1.05;
+  letter-spacing: -0.015em;
   color: var(--cream);
 }
 
 /* callout-label is kept only for colour; typography comes from .text */
 .callout-label,
 .callout-item .text {
-  color: var(--cream-55);
+  color: rgba(239, 234, 226, 0.6);   /* muted cream on dark gallery */
 }
 
 @media (max-width: 899px) {
@@ -1491,7 +1855,9 @@ html:not([data-ready]) .split-char { opacity: 0; }
 }
 .footer__row {
   display: grid;
-  grid-template-columns: 2fr 2fr 1fr;
+  /* Lead column gets extra room so the Schedule-a-call + email ghost-CTA
+     sit side-by-side without wrapping. */
+  grid-template-columns: 3fr 2fr 1fr;
   gap: clamp(32px, 4vw, 64px);
   padding-bottom: clamp(60px, 8vw, 120px);
 }
@@ -1500,30 +1866,72 @@ html:not([data-ready]) .split-char { opacity: 0; }
   flex-direction: column;
 }
 .footer__col--lead { gap: clamp(28px, 3vw, 48px); }
+
+/* Button pair — Schedule a call (solid) + email (ghost) sit side-by-side
+   with 36px spacing per spec. */
+.footer__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 36px;
+  margin-top: auto;            /* anchor button row to the bottom of col 1 */
+}
 .footer__tagline {
   margin: 0;
   font-family: var(--ff-serif);
   font-style: italic;
-  font-size: clamp(28px, 3.2vw, 50px);
+  font-size: var(--fs-serif-italic);   /* 50px italic header */
   font-weight: 400;
   line-height: 1.05;
   color: var(--accent);
 }
 .footer__cta {
   align-self: flex-start;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: var(--accent);
   border: none;
   color: var(--cream);
   font-family: var(--ff-sans);
-  font-weight: 600;
-  font-size: clamp(14px, 1.1vw, 18px);
+  font-weight: 700;                              /* body bold */
+  font-size: var(--fs-text-sm);
+  line-height: 1;
   padding: clamp(12px, 1.1vw, 18px) clamp(28px, 2.4vw, 36px);
   text-decoration: none;
   border-radius: 2px;
   transition: opacity var(--dur-hover) var(--ease-out);
 }
 .footer__cta:hover { opacity: 0.85; }
+
+/* Ghost variant — transparent background. On hover, an SVG <rect> draws the
+   stroke around the button perimeter (GSAP animates stroke-dashoffset from
+   100 → 0, clockwise from top-left). */
+.footer__cta--ghost {
+  position: relative;
+  background: transparent;
+  color: var(--accent);
+}
+.footer__cta--ghost:hover { opacity: 1; }
+.footer__cta-label { position: relative; z-index: 1; }
+
+.footer__cta-stroke {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.footer__cta-stroke path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  /* dasharray + dashoffset are set in JS once the path is sized to the button. */
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer__cta--ghost:hover .footer__cta-stroke path { stroke-dashoffset: 0 !important; }
+}
 
 .footer__col--addresses {
   gap: clamp(20px, 2vw, 32px);
@@ -1534,31 +1942,30 @@ html:not([data-ready]) .split-char { opacity: 0; }
   flex-direction: column;
   gap: 6px;
 }
+/* City — mask wrapper. The text inside `.footer__city-inner` is pre-shifted
+   off-canvas (yPercent: 110) and GSAP slides it up to 0 on scroll-into-view —
+   same mask-up reveal pattern used for the services lists & callouts. */
 .footer__city {
+  display: inline-block;
+  overflow: hidden;
   font-family: var(--ff-sans);
   font-weight: 700;
-  font-size: clamp(13px, 1vw, 16px);
+  font-size: var(--fs-text-sm);
+  line-height: 1.1;
   letter-spacing: 0.04em;
   color: var(--ink);
+}
+.footer__city-inner {
+  display: inline-block;
+  will-change: transform;
 }
 .footer__addr-line {
   font-family: var(--ff-sans);
   font-weight: 400;
-  font-size: clamp(14px, 1.1vw, 18px);
+  font-size: var(--fs-text-sm);
   line-height: 1.4;
   color: var(--ink);
   max-width: 36ch;
-}
-.footer__email {
-  display: inline-block;
-  margin-top: clamp(8px, 1vw, 16px);
-  font-family: var(--ff-sans);
-  font-weight: 700;
-  font-size: clamp(13px, 1vw, 16px);
-  letter-spacing: 0.02em;
-  color: var(--ink);
-  text-decoration: none;
-  white-space: nowrap;
 }
 
 .footer__col--social {
@@ -1575,10 +1982,12 @@ html:not([data-ready]) .split-char { opacity: 0; }
   display: inline-block;
   font-family: var(--ff-serif);
   font-style: italic;
-  font-size: clamp(20px, 2vw, 34px);
+  font-weight: 400;
+  font-size: var(--fs-serif-italic);   /* 50px italic — same as every other italic header */
+  line-height: 1.05;
   color: var(--accent);
   text-decoration: none;
-  padding-bottom: 0.08em;            /* room for the underline pseudo */
+  padding-bottom: 0.08em;               /* room for the underline pseudo */
 }
 /* Hover — animated underline scales in from the left. */
 .footer__social-link::after {
@@ -1603,25 +2012,59 @@ html:not([data-ready]) .split-char { opacity: 0; }
    so it bleeds off both edges. Letters are spread further outward
    at rest (translateX set per-path in JS) and gsap-staggered back
    to their natural positions on hover. */
+/* Letter-composed wordmark
+   ─────────────────────────────────────────────────────────────────
+   "lets dazz!" — 9 individual letter SVGs from assets/img/logo/lets-dazz/,
+   sized by JS (aspect-ratio sum) so they fill exactly 145 vw + 5 vw gap = 150 vw.
+
+   Hover collapse: parent scaleX(2/3) + per-letter scaleX(3/2). The
+   parent compression brings the 150 vw line down to 100 vw; the
+   inverse per-letter scale keeps each glyph at its natural rendered
+   width — adjacent letters end up overlapping by ~33 % of their
+   average width without any horizontal distortion. */
 .footer__mark {
   position: relative;
-  width: 100%;
+  width: 100vw;
   overflow: hidden;
-  /* Allow the SVG itself to overflow horizontally without clipping
-     vertically — but the parent footer already has overflow:hidden
-     so left/right bleed is naturally clipped to viewport width. */
-}
-.footer__mark-img,
-.footer__mark > svg {
-  display: block;
-  width: 150vw;                           /* default — bleeds 50vw off the right */
-  height: auto;
-  margin-left: 0;                         /* left-justified to viewport edge */
   user-select: none;
-  pointer-events: none;
-  transform-origin: left center;          /* shrink anchored to viewport left */
+  /* Break out of .footer__inner's horizontal padding so the clipper
+     spans the full viewport edge-to-edge. */
+  margin-left:  calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+}
+.footer__mark-line {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  width: 75vw;                 /* halved from 150vw (lets dazz! at 50%) */
+  margin-left: 0;
+  height: var(--mark-h, 14vw); /* halved fallback from 28vw */
+  transform-origin: left bottom;
+  transition: transform 0.7s var(--ease-out);
   will-change: transform;
 }
+.footer__letter {
+  display: block;
+  flex: 0 0 auto;
+  height: 100%;
+  width: auto;
+  pointer-events: none;
+  transform-origin: left bottom;
+  transition: transform 0.7s var(--ease-out);
+  will-change: transform;
+}
+/* Word-gap between "lets" and "dazz!" */
+.footer__word-gap {
+  flex: 0 0 2.5vw;             /* halved from 5vw */
+  display: block;
+}
+
+/* Hover — line expands 75vw → 100vw; each letter applies an inverse
+   horizontal scale so it stays at its natural width. Net visible effect:
+   the spacing between glyphs widens (letters drift apart) without the
+   glyphs themselves stretching. Capped at 100vw — never bleeds. */
+.footer__mark:hover .footer__mark-line { transform: scaleX(calc(4 / 3)); }
+.footer__mark:hover .footer__letter    { transform: scaleX(calc(3 / 4)); }
 
 @media (max-width: 860px) {
   .footer__row {

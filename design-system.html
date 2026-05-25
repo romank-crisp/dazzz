@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap">
 
-  <link rel="stylesheet" href="style.css?v=20260507-1">
+  <link rel="stylesheet" href="style.css?v=20260522-61">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 
   <style>
@@ -141,11 +141,12 @@
       aspect-ratio: 5 / 3;
       border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
     }
-    .sw[data-color="ink"]      .sw__block { background: #0F0E0C; }
-    .sw[data-color="cream"]    .sw__block { background: #EFEAE2; }
-    .sw[data-color="violet"]   .sw__block { background: #a545ff; }
-    .sw[data-color="ink-55"]   .sw__block { background: rgb(15 14 12 / 0.55); }
-    .sw[data-color="cream-55"] .sw__block { background: rgb(255 255 255 / 0.55); }
+    .sw[data-color="ink"]        .sw__block { background: #0F0E0C; }
+    .sw[data-color="cream"]      .sw__block { background: #EFEAE2; }
+    .sw[data-color="accent"]     .sw__block { background: #0E1FD8; }
+    .sw[data-color="anthracite"] .sw__block { background: #1d1c1a; }
+    .sw[data-color="violet"]     .sw__block { background: #a545ff; }
+    .sw[data-color="ink-55"]     .sw__block { background: rgb(15 14 12 / 0.55); }
 
     .sw__name { font-family: var(--ff-sans); font-size: 14px; font-weight: 500; color: var(--ink); }
     .sw__val  { font-family: "SF Mono", monospace; font-size: 11px; color: var(--ink-55); }
@@ -276,15 +277,15 @@
         <!-- ════════ TYPOGRAPHY ════════ -->
         <div class="ds-panel" id="panel-type">
 
-          <p class="ds-group">Mega Serif — Instrument Serif</p>
+          <p class="ds-group">Headers — Instrument Serif (two sizes only)</p>
 
           <div class="spec">
             <div class="spec__preview"><h1 class="mega-h1" style="font-size: clamp(2.5rem, 5.5vw, 5rem)">En Coulisse</h1></div>
             <div class="spec__meta">
               <span class="spec__name">.mega-h1</span>
-              <span class="spec__desc">Editorial mega title — uppercase. Used for hero / intro statements.</span>
-              <span class="spec__token">--fs-mega-h1: clamp(56px, 7.91vw, 114px)</span>
-              <span class="spec__token">line-height: 1.03 · tracking: -0.03em</span>
+              <span class="spec__desc">Large display header — 114px, all-caps. The ONLY large header on the site.</span>
+              <span class="spec__token">--fs-serif-display: clamp(56px, 7.91vw, 114px)</span>
+              <span class="spec__token">uppercase · line-height: 1.03 · tracking: -0.03em</span>
             </div>
           </div>
 
@@ -292,50 +293,10 @@
             <div class="spec__preview"><h2 class="mega-h2">A theatre that becomes a garden</h2></div>
             <div class="spec__meta">
               <span class="spec__name">.mega-h2</span>
-              <span class="spec__desc">Sentence-case mega serif — section openers, gallery panel titles.</span>
-              <span class="spec__token">--fs-mega-h2: clamp(40px, 5.5vw, 80px)</span>
-              <span class="spec__token">line-height: 1.05 · tracking: -0.02em</span>
+              <span class="spec__desc">Italic header — 50px italic. Section sub-titles, method-card titles, related-card titles.</span>
+              <span class="spec__token">--fs-serif-italic: clamp(28px, 3.5vw, 50px)</span>
+              <span class="spec__token">italic · line-height: 1.1 · tracking: -0.015em</span>
             </div>
-          </div>
-
-          <p class="ds-group">Lead — Instrument Serif</p>
-
-          <div class="spec">
-            <div class="spec__preview"><p class="lead">For the 245<sup style="font-size:0.55em;vertical-align:super">th</sup> season of the Bolshoi Theatre, Van Cleef &amp; Arpels premiered the ballet-opera <em>Zephyr and Flora</em>.</p></div>
-            <div class="spec__meta">
-              <span class="spec__name">.lead</span>
-              <span class="spec__desc">Large editorial lead paragraph. Use for the synopsis sentence below the hero.</span>
-              <span class="spec__token">--fs-lead: clamp(22px, 2.2vw, 32px)</span>
-              <span class="spec__token">line-height: 1.2</span>
-            </div>
-          </div>
-
-          <div class="spec">
-            <div class="spec__preview"><p class="lead-sm">Six months of rehearsals, one double-sided stage, a ton and a half of flowers — production at a glance.</p></div>
-            <div class="spec__meta">
-              <span class="spec__name">.lead-sm</span>
-              <span class="spec__desc">Smaller lead — sub-titles on the highlights intro panel.</span>
-              <span class="spec__token">--fs-lead-sm: clamp(18px, 1.7vw, 22px)</span>
-              <span class="spec__token">line-height: 1.3</span>
-            </div>
-          </div>
-
-          <p class="ds-group">Heading scale — Instrument Sans</p>
-
-          <div class="spec"><div class="spec__preview"><h1 class="h1">H1 — Section heading</h1></div>
-            <div class="spec__meta"><span class="spec__name">.h1</span><span class="spec__token">clamp(40px, 4.5vw, 64px) · 500</span></div>
-          </div>
-          <div class="spec"><div class="spec__preview"><h2 class="h2">H2 — Sub-section</h2></div>
-            <div class="spec__meta"><span class="spec__name">.h2</span><span class="spec__token">clamp(32px, 3.5vw, 48px) · 500</span></div>
-          </div>
-          <div class="spec"><div class="spec__preview"><h3 class="h3">H3 — Block heading</h3></div>
-            <div class="spec__meta"><span class="spec__name">.h3</span><span class="spec__token">clamp(24px, 2.6vw, 36px) · 500</span></div>
-          </div>
-          <div class="spec"><div class="spec__preview"><h4 class="h4">H4 — Card heading</h4></div>
-            <div class="spec__meta"><span class="spec__name">.h4</span><span class="spec__token">clamp(20px, 2vw, 28px) · 500</span></div>
-          </div>
-          <div class="spec"><div class="spec__preview"><h5 class="h5">H5 — Label heading</h5></div>
-            <div class="spec__meta"><span class="spec__name">.h5</span><span class="spec__token">clamp(18px, 1.7vw, 22px) · 500</span></div>
           </div>
 
           <p class="ds-group">Body text — Instrument Sans</p>
@@ -353,29 +314,19 @@
           <p class="ds-group">Caps — Instrument Sans</p>
 
           <div class="spec"><div class="spec__preview"><span class="caps">Highlights · 04</span></div>
-            <div class="spec__meta"><span class="spec__name">.caps</span><span class="spec__desc">Section labels, eyebrows, tags. Uppercase + tracked.</span><span class="spec__token">clamp(11px, 0.85vw, 14px) · 0.16em tracking · 500</span></div>
-          </div>
-          <div class="spec"><div class="spec__preview"><span class="caps caps--solid">About the project</span></div>
-            <div class="spec__meta"><span class="spec__name">.caps.caps--solid</span><span class="spec__desc">Solid ink variant — louder weight when needed.</span><span class="spec__token">color: --ink (vs --ink-55 default)</span></div>
+            <div class="spec__meta"><span class="spec__name">.caps</span><span class="spec__desc">Section labels, eyebrows, tags. Uppercase + tracked.</span><span class="spec__token">13px · 0.16em tracking · 500</span></div>
           </div>
 
           <p class="ds-group">Type scale — token table</p>
           <table class="tk-table">
             <thead><tr><th>Token</th><th>Value</th><th>Min</th><th>Max</th><th>Use</th></tr></thead>
             <tbody>
-              <tr><td>--fs-mega-h1</td><td>clamp(56px, 7.91vw, 114px)</td><td>56</td><td>114</td><td>Editorial mega heading (uppercase)</td></tr>
-              <tr><td>--fs-mega-h2</td><td>clamp(40px, 5.5vw, 80px)</td><td>40</td><td>80</td><td>Mega serif sub-heading</td></tr>
-              <tr><td>--fs-h1</td><td>clamp(40px, 4.5vw, 64px)</td><td>40</td><td>64</td><td>Sans H1</td></tr>
-              <tr><td>--fs-h2</td><td>clamp(32px, 3.5vw, 48px)</td><td>32</td><td>48</td><td>Sans H2</td></tr>
-              <tr><td>--fs-h3</td><td>clamp(24px, 2.6vw, 36px)</td><td>24</td><td>36</td><td>Sans H3</td></tr>
-              <tr><td>--fs-h4</td><td>clamp(20px, 2vw, 28px)</td><td>20</td><td>28</td><td>Sans H4</td></tr>
-              <tr><td>--fs-h5</td><td>clamp(18px, 1.7vw, 22px)</td><td>18</td><td>22</td><td>Sans H5</td></tr>
-              <tr><td>--fs-lead</td><td>clamp(22px, 2.2vw, 32px)</td><td>22</td><td>32</td><td>Lead paragraph</td></tr>
-              <tr><td>--fs-lead-sm</td><td>clamp(18px, 1.7vw, 22px)</td><td>18</td><td>22</td><td>Smaller lead</td></tr>
-              <tr><td>--fs-text-lg</td><td>clamp(20px, 1.85vw, 28px)</td><td>20</td><td>28</td><td>.text-large</td></tr>
-              <tr><td>--fs-text-md</td><td>clamp(18px, 1.67vw, 24px)</td><td>18</td><td>24</td><td>.text · body baseline</td></tr>
-              <tr><td>--fs-text-sm</td><td>clamp(13px, 1vw, 16px)</td><td>13</td><td>16</td><td>.text-small / captions</td></tr>
-              <tr><td>--fs-caps</td><td>clamp(11px, 0.85vw, 14px)</td><td>11</td><td>14</td><td>.caps / labels</td></tr>
+              <tr><td>--fs-serif-display</td><td>clamp(56px, 7.91vw, 114px)</td><td>56</td><td>114</td><td>.mega-h1 — large CAPS header. The single large header size for the entire site.</td></tr>
+              <tr><td>--fs-serif-italic</td><td>clamp(28px, 3.5vw, 50px)</td><td>28</td><td>50</td><td>.mega-h2 — italic header. The single italic header size — method cards, related titles, callouts, footer tagline.</td></tr>
+              <tr><td>--fs-text-lg</td><td>clamp(20px, 1.85vw, 28px)</td><td>20</td><td>28</td><td>.text-large — about / intro body copy.</td></tr>
+              <tr><td>--fs-text-md</td><td>clamp(18px, 1.67vw, 24px)</td><td>18</td><td>24</td><td>.text — site body baseline (credentials, services lists).</td></tr>
+              <tr><td>--fs-text-sm</td><td>clamp(13px, 1vw, 16px)</td><td>13</td><td>16</td><td>.text-small — captions, figcaptions, metadata.</td></tr>
+              <tr><td>--fs-caps</td><td>13px</td><td>—</td><td>—</td><td>.caps — fixed size, all-caps label with 0.16em tracking.</td></tr>
             </tbody>
           </table>
         </div>
@@ -390,19 +341,23 @@
             </div>
             <div class="sw" data-color="cream">
               <div class="sw__block"></div>
-              <div><p class="sw__name">Cream</p><p class="sw__val">--cream · #EFEAE2</p><p class="sw__use">Page background — warm off-white.</p></div>
+              <div><p class="sw__name">Cream</p><p class="sw__val">--cream · #EFEAE2</p><p class="sw__use">Page background — warm off-white. Text on dark sections.</p></div>
+            </div>
+            <div class="sw" data-color="accent">
+              <div class="sw__block"></div>
+              <div><p class="sw__name">Accent</p><p class="sw__val">--accent · #0E1FD8</p><p class="sw__use">Electric blue — nav links, footer mark, method card numbers, cursor dot.</p></div>
+            </div>
+            <div class="sw" data-color="anthracite">
+              <div class="sw__block"></div>
+              <div><p class="sw__name">Anthracite</p><p class="sw__val">#1d1c1a</p><p class="sw__use">Highlights gallery background — warm dark, not pure black.</p></div>
             </div>
             <div class="sw" data-color="violet">
               <div class="sw__block"></div>
-              <div><p class="sw__name">Violet</p><p class="sw__val">--oxblood · #a545ff</p><p class="sw__use">Single accent — selection highlight, design-system markers only.</p></div>
+              <div><p class="sw__name">Violet</p><p class="sw__val">--oxblood · #a545ff</p><p class="sw__use">Custom cursor + hover accent. Design-system markers only.</p></div>
             </div>
             <div class="sw" data-color="ink-55">
               <div class="sw__block"></div>
-              <div><p class="sw__name">Ink / 55</p><p class="sw__val">--ink-55 · rgb(15 14 12 / 0.55)</p><p class="sw__use">Captions, eyebrows, secondary text.</p></div>
-            </div>
-            <div class="sw" data-color="cream-55">
-              <div class="sw__block"></div>
-              <div><p class="sw__name">Cream / 55</p><p class="sw__val">--cream-55 · rgb(255 255 255 / 0.55)</p><p class="sw__use">Muted text on dark sections.</p></div>
+              <div><p class="sw__name">Ink / 55</p><p class="sw__val">--ink-55 · rgb(15 14 12 / 0.55)</p><p class="sw__use">Captions, eyebrows, muted labels on light sections.</p></div>
             </div>
           </div>
         </div>
