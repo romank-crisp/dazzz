@@ -1907,7 +1907,6 @@
       { label: 'About',        sel: '.intro[aria-label="About the project"]' },
       { label: 'Highlights',   sel: '.gallery' },
       { label: 'Our Method',   sel: '.method--stack' },
-      { label: 'Tags',         sel: '.tags' },
       { label: 'Related',      sel: '.related' },
       { label: 'Footer',       sel: '.footer' },
     ]
@@ -2076,11 +2075,157 @@
     });
   }
 
+  /* ── Menu overlay — full-screen contact + social ──────────────────────
+     Three-phase reveal driven by a single paused GSAP timeline:
+       1. Panel slides down from above (clip-style fill).
+       2. Lead column + form fields stagger in (fade + y rise).
+       3. Social links reveal one by one via yPercent mask pattern
+          (same technique as runFooterCities).
+     Close: just slides the panel back up; timeline rewinds to 0 so the
+     next open replays the full sequence from scratch.                  */
+  function runMenuOverlay() {
+    const overlay = document.querySelector('[data-menu]');
+    const burger  = document.querySelector('[data-menu-toggle]');
+    if (!overlay || !burger) return;
+
+    let isOpen = false;
+
+    // Collect reveal targets by role
+    const headingEls = overlay.querySelectorAll('[data-reveal="heading"]');
+    const leadEls    = overlay.querySelectorAll('[data-reveal="lead"]');
+    const fieldEls   = overlay.querySelectorAll('[data-reveal="field"]');
+    const submitEl   = overlay.querySelector('[data-reveal="submit"]');
+    const socialEls  = overlay.querySelectorAll('[data-reveal="social"]');
+
+    if (!has.gsap) {
+      // Non-GSAP fallback: just slide the overlay with CSS transitions.
+      overlay.style.transform = 'translateY(-100%)';
+      overlay.style.transition = 'transform 0.6s cubic-bezier(0.16,1,0.3,1)';
+      burger.addEventListener('click', () => {
+        isOpen = !isOpen;
+        document.body.dataset.menuOpen = isOpen ? 'true' : 'false';
+        overlay.style.transform = isOpen ? 'translateY(0)' : 'translateY(-100%)';
+        if (isOpen) overlay.removeAttribute('aria-hidden');
+        else overlay.setAttribute('aria-hidden', 'true');
+      });
+      return;
+    }
+
+    // Initial states. The overlay reveals via clip-path so it appears to
+    // extend OUT of the nav (top → bottom), not as a separate panel
+    // sliding in from above.
+    gsap.set(overlay,    { clipPath: 'inset(0 0 100% 0)' });
+    gsap.set([headingEls, leadEls, fieldEls, submitEl], { y: 28, opacity: 0 });
+    // y: 0 resets the pixel value GSAP caches when it reads the CSS
+    // rule `transform: translateY(110%)` on .site-menu__social-inner —
+    // without it the tween's yPercent: 0 endpoint still leaves a
+    // residual ~63 px translation and the links stay hidden.
+    gsap.set(socialEls,  { yPercent: 110, y: 0 });
+
+    // Build the open timeline once. Paused; .play(0) / .reverse() drive it.
+    // Tuning config — absolute timeline positions, durations, eases per group.
+    const MENU_TL = [
+      { id: 'panel',   pos: 0,     duration: 0.85,  ease: 'expo.inOut' },
+      { id: 'heading', pos: 0.239, duration: 1.25,  ease: 'expo.out' },
+      { id: 'lead',    pos: 0.55,  duration: 1.425, ease: 'expo.out', stagger: 0.01 },
+      { id: 'field',   pos: 0.863, duration: 0.904, ease: 'expo.out', stagger: 0.07 },
+      { id: 'submit',  pos: 1.07,  duration: 0.564, ease: 'expo.out' },
+      { id: 'social',  pos: 1.156, duration: 0.7,   ease: 'expo.out', stagger: 0.1 },
+    ];
+    const cfg = Object.fromEntries(MENU_TL.map(c => [c.id, c]));
+
+    const tl = gsap.timeline({ paused: true });
+
+    // Phase 1: panel extends downward from the nav
+    tl.to(overlay, {
+      clipPath: 'inset(0 0 0% 0)',
+      duration: cfg.panel.duration,
+      ease: cfg.panel.ease,
+    }, cfg.panel.pos);
+
+    // Phase 2: heading + lead column items rise into place
+    tl.to(headingEls, {
+      y: 0, opacity: 1,
+      duration: cfg.heading.duration,
+      ease: cfg.heading.ease,
+    }, cfg.heading.pos);
+
+    tl.to(leadEls, {
+      y: 0, opacity: 1,
+      duration: cfg.lead.duration,
+      ease: cfg.lead.ease,
+      stagger: cfg.lead.stagger,
+    }, cfg.lead.pos);
+
+    tl.to(fieldEls, {
+      y: 0, opacity: 1,
+      duration: cfg.field.duration,
+      ease: cfg.field.ease,
+      stagger: cfg.field.stagger,
+    }, cfg.field.pos);
+
+    tl.to(submitEl, {
+      y: 0, opacity: 1,
+      duration: cfg.submit.duration,
+      ease: cfg.submit.ease,
+    }, cfg.submit.pos);
+
+    // Phase 3: socials reveal one by one
+    tl.to(socialEls, {
+      yPercent: 0, y: 0,
+      duration: cfg.social.duration,
+      ease: cfg.social.ease,
+      stagger: cfg.social.stagger,
+    }, cfg.social.pos);
+
+    const open = () => {
+      if (isOpen) return;
+      isOpen = true;
+      document.body.dataset.menuOpen = 'true';
+      overlay.removeAttribute('aria-hidden');
+      burger.setAttribute('aria-expanded', 'true');
+      burger.setAttribute('aria-label', 'Close menu');
+      if (lenis) lenis.stop();
+      tl.timeScale(1).play(0);
+    };
+
+    const close = () => {
+      if (!isOpen) return;
+      isOpen = false;
+      document.body.dataset.menuOpen = 'false';
+      burger.setAttribute('aria-expanded', 'false');
+      burger.setAttribute('aria-label', 'Open menu');
+
+      // Reverse-clip: collapse the panel back up into the nav. We don't
+      // reverse the content cascade — it looks awkward — content goes
+      // with the panel; the next open replays the full sequence.
+      gsap.to(overlay, {
+        clipPath: 'inset(0 0 100% 0)',
+        duration: 0.5,
+        ease: 'expo.in',
+        onComplete: () => {
+          overlay.setAttribute('aria-hidden', 'true');
+          tl.pause(0);   // resets all reveal targets to initial state
+          if (lenis) lenis.start();
+        },
+      });
+    };
+
+    burger.addEventListener('click', () => isOpen ? close() : open());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen) close();
+    });
+
+    overlay.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: false });
+  }
+
   /* ── Init — run phases in order ─────────────────────────────────────── */
   function init() {
     bootstrap();
     runCursor();
     runNavBehavior();
+    runMenuOverlay();
     runDevNav();
     // Gate scroll-driven animations on motion preference.
     // gsap.matchMedia() auto-reverts all GSAP animations when the user's

@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DAZZ — About Us</title>
+  <meta name="description" content="DAZZ Creative Studio and Event Agency — who we are.">
+
+  <link rel="icon" type="image/png" href="assets/img/fav.png">
+  <link rel="apple-touch-icon" href="assets/img/fav.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap">
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
+
+  <link rel="stylesheet" href="style.css?v=20260522-61">
+
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
+  </script>
+
+  <style>
+    #heroIntro {
+      position: relative;
+      height: 100vh;
+      margin-top: calc(var(--nav-h, 0px) * -1);
+      background: #050505;
+      overflow: hidden;
+    }
+    @supports (height: 100svh) {
+      #heroIntro { height: 100svh; }
+    }
+    .hi-stack {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hi-card {
+      position: absolute;
+      height: clamp(180px, 24vh, 320px);
+      border-radius: 4px;
+      overflow: hidden;
+      box-shadow: none;
+      will-change: transform, opacity;
+    }
+    .hi-card img, .hi-card video {
+      width: auto; height: 100%; max-width: 60vw; display: block;
+      pointer-events: none; user-select: none;
+    }
+    .hi-overlay {
+      position: absolute; inset: 0; z-index: 8;
+      pointer-events: none; opacity: 0;
+    }
+    .hi-overlay-flat {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,.26);
+    }
+    .hi-overlay-grad {
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 18%, rgba(0,0,0,.06) 55%, rgba(0,0,0,.8) 100%);
+    }
+    .hi-text {
+      position: absolute;
+      inset: auto var(--gutter, 41px) clamp(48px,5.2vw,76px);
+      z-index: 15; opacity: 0;
+      font-family: "Instrument Sans", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .hi-title-row {
+      display: flex; align-items: center;
+      gap: clamp(16px,2vw,28px);
+    }
+    .hi-title-rule {
+      flex: 1; height: 0;
+      border-top: 1px solid rgba(239,234,226,.45);
+    }
+    .hi-mega {
+      font-family: "Instrument Serif", serif;
+      font-size: clamp(44px,6.2vw,96px);
+      font-weight: 400; line-height: 1.03;
+      letter-spacing: -.03em; text-transform: uppercase;
+      color: #EFEAE2; margin: 0; white-space: nowrap;
+    }
+    .hi-mega em { font-style: italic; }
+    .hi-sw { display: inline-block; will-change: transform, opacity; }
+    .hi-grain {
+      position: absolute; inset: 0; z-index: 20;
+      pointer-events: none; opacity: .08;
+      mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 200px;
+    }
+    body[data-nav-theme="dark"] .site-nav { background: transparent; }
+    .site-nav[data-scrolled="true"]       { background: transparent; }
+    body[data-nav-theme="dark"] .site-nav__link,
+    body[data-nav-theme="dark"] .site-nav__descriptor span,
+    body[data-nav-theme="dark"] .site-nav__lang a { color: #EFEAE2; }
+    body[data-nav-theme="dark"] .site-nav__wordmark { filter: brightness(0) invert(1); }
+    body[data-hero-active="true"] .site-nav__descriptor,
+    body[data-hero-active="true"] .site-nav__group,
+    body[data-hero-active="true"] .site-nav__lang {
+      opacity: 1 !important; transform: none !important;
+      visibility: visible !important; pointer-events: auto !important;
+    }
+    @media (max-width: 860px) {
+      .hi-mega { white-space: normal; }
+      .hi-title-rule { display: none; }
+    }
+  </style>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+</head>
+<body data-theme="white" data-hero-active="true" data-nav-theme="dark">
+
+  <header class="site-nav" data-lang-open="false">
+    <div class="site-nav__descriptor" style="--i:0">
+      <span>Creative Studio</span>
+      <span>&amp; Event Agency</span>
+    </div>
+
+    <a class="site-nav__logo" href="/" aria-label="DAZZZ Universe — Home">
+      <span class="site-nav__wordmark logo-mark" aria-hidden="true">
+        <span class="logo-mark__row logo-mark__row--main">
+          <img class="logo-mark__letter" style="--i:0" src="assets/img/logo/logo-footer/1.svg" alt="">
+          <img class="logo-mark__letter" style="--i:1" src="assets/img/logo/logo-footer/2.svg" alt="">
+          <img class="logo-mark__letter" style="--i:2" src="assets/img/logo/logo-footer/3.svg" alt="">
+          <img class="logo-mark__letter" style="--i:3" src="assets/img/logo/logo-footer/4.svg" alt="">
+          <img class="logo-mark__letter" style="--i:4" src="assets/img/logo/logo-footer/5.svg" alt="">
+        </span>
+        <span class="logo-mark__row logo-mark__row--sub">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:0" src="assets/img/logo/logo-footer/6.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:1" src="assets/img/logo/logo-footer/7.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:2" src="assets/img/logo/logo-footer/8.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:3" src="assets/img/logo/logo-footer/9.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:4" src="assets/img/logo/logo-footer/10.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:5" src="assets/img/logo/logo-footer/11.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:6" src="assets/img/logo/logo-footer/12.svg" alt="">
+          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:7" src="assets/img/logo/logo-footer/14.svg" alt="">
+        </span>
+      </span>
+      <span class="visually-hidden">DAZZZ Universe</span>
+    </a>
+
+    <div class="site-nav__group site-nav__group--about" style="--i:1">
+      <a class="site-nav__link" href="#">About</a>
+      <a class="site-nav__link" href="#">Work</a>
+    </div>
+
+    <div class="site-nav__group site-nav__group--clients" style="--i:2">
+      <a class="site-nav__link" href="#">Clients</a>
+      <a class="site-nav__link" href="#">Awards &amp; Press</a>
+    </div>
+
+    <div class="site-nav__group site-nav__group--contact" style="--i:3">
+      <a class="site-nav__link" href="#">Contact us</a>
+    </div>
+
+    <div class="site-nav__lang" style="--i:4">
+      <a class="site-nav__link" href="#" hreflang="en" aria-current="true" data-lang-toggle>English</a>
+      <a class="site-nav__link site-nav__link--muted" href="#" hreflang="ru">Russian</a>
+    </div>
+
+    <span class="caps site-nav__lang-label" aria-hidden="true">Languages</span>
+
+    <div class="site-nav__lang-drawer" data-lang-panel aria-hidden="true">
+      <div class="site-nav__lang-drawer-header">
+        <span class="caps" style="--i:0">Select language</span>
+        <button class="site-nav__lang-close" type="button" data-lang-close aria-label="Close" style="--i:11">×</button>
+      </div>
+      <ul class="site-nav__lang-grid">
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="ru" data-lang-option style="--i:1">Русский</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="de" data-lang-option style="--i:2">Deutsch</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="fr" data-lang-option style="--i:3">Français</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="it" data-lang-option style="--i:4">Italiano</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="es" data-lang-option style="--i:5">Español</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="nl" data-lang-option style="--i:6">Nederlands</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="az" data-lang-option style="--i:7">Azərbaycan</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="ar" data-lang-option style="--i:8">عربي</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="kk" data-lang-option style="--i:9">Қазақ</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="pt" data-lang-option style="--i:10">Português</a></li>
+        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="zh" data-lang-option style="--i:11">中文</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <main id="page">
+
+    <!-- Hero intro — original scattered-cards + video expansion animation -->
+    <div id="heroIntro" aria-hidden="true" data-theme="ink">
+      <div class="hi-stack" id="hiStack"></div>
+      <div class="hi-overlay" id="hiOverlay">
+        <div class="hi-overlay-flat"></div>
+        <div class="hi-overlay-grad"></div>
+      </div>
+      <div class="hi-text" id="hiText">
+        <div class="hi-title-row">
+          <h2 class="hi-mega" id="hiT1">En Coulisse</h2>
+          <span class="hi-title-rule" aria-hidden="true"></span>
+          <p class="hi-mega" id="hiT2"><em>Immersive</em></p>
+        </div>
+        <p class="hi-mega" id="hiT3">unique experience and bespoke concept</p>
+      </div>
+      <div class="hi-grain" aria-hidden="true"></div>
+    </div>
+
+  </main>
+
+  <!-- ============================================================
+       SERVICES & DELIVERABLES — two-column block on the About page.
+       Header (full width), Creative Studio (left, text top / image bottom)
+       and Event Buro (right, image top / text bottom).
+       ============================================================ -->
+  <section class="services" aria-label="Services and deliverables">
+    <header class="services__header">
+      <h2 class="mega-h1 services__title">
+        <span class="services__title-text">Services &amp;</span>
+        <em class="services__title-italic">Deliverables</em>
+      </h2>
+    </header>
+
+    <div class="services__grid">
+      <article class="services__col services__col--studio">
+        <div class="services__group">
+          <span class="caps">Creative Studio</span>
+          <span class="services__rule" aria-hidden="true"></span>
+          <ul class="services__list" data-services-list>
+            <li>Creative Direction</li>
+            <li>Narrative &amp; Programme Development</li>
+            <li>Scenography &amp; Spatial Design</li>
+            <li>Stage &amp; Set Design</li>
+            <li>Creative &amp; Art Direction</li>
+            <li>Key Visual &amp; Graphic Design</li>
+            <li>Brand &amp; Print Production</li>
+          </ul>
+        </div>
+        <figure class="services__image services__image--studio" aria-hidden="true"
+                style="background-image: url('assets/img/cases/vca-bolshoi/service-1.png')"></figure>
+      </article>
+
+      <article class="services__col services__col--buro">
+        <figure class="services__image services__image--buro" aria-hidden="true"
+                style="background-image: url('assets/img/cases/vca-bolshoi/service-2.png')"></figure>
+        <div class="services__group">
+          <span class="caps">Event Buro</span>
+          <span class="services__rule" aria-hidden="true"></span>
+          <ul class="services__list" data-services-list>
+            <li>Event Orchestration</li>
+            <li>Full-Scale Production</li>
+            <li>Talent &amp; Artist Curation</li>
+            <li>Guest Experience Design</li>
+            <li>Live Performances &amp; Show Direction</li>
+            <li>Choreography &amp; Defilé Production</li>
+            <li>Hospitality</li>
+            <li>Gastronomic Concepts &amp; Experience</li>
+            <li>Event Management</li>
+            <li>Location Scouting</li>
+            <li>Catering Management</li>
+            <li>Technical Production</li>
+            <li>Décor Production</li>
+            <li>Print &amp; Gift Production</li>
+          </ul>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <footer class="footer" aria-label="Site footer">
+    <div class="footer__inner">
+      <div class="footer__rule" aria-hidden="true"></div>
+
+      <div class="footer__row">
+        <div class="footer__col footer__col--lead">
+          <p class="footer__tagline">Brands inspire&nbsp;us,<br>we inspire&nbsp;brands</p>
+          <a class="footer__cta" href="#">Schedule a call</a>
+        </div>
+
+        <address class="footer__col footer__col--addresses">
+          <div class="footer__address">
+            <span class="footer__city">DUBAI</span>
+            <span class="footer__addr-line">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+          </div>
+          <div class="footer__address">
+            <span class="footer__city">KAZAKHSTAN</span>
+            <span class="footer__addr-line">Almaty, Medeu District, Abay Ave, 23</span>
+          </div>
+          <a class="footer__email" href="mailto:welcome@dazzzuniverse.com">WELCOME@DAZZZUNIVERSE.COM</a>
+        </address>
+
+        <ul class="footer__col footer__col--social">
+          <li><a class="footer__social-link" href="#">Instagram</a></li>
+          <li><a class="footer__social-link" href="#">Linked In</a></li>
+          <li><a class="footer__social-link" href="#">Vimeo</a></li>
+        </ul>
+      </div>
+
+      <div class="footer__mark" data-footer-mark aria-hidden="true"></div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="main.js?v=20260508-44"></script>
+</body>
+</html>

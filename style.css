@@ -157,6 +157,25 @@ body {
   overflow-x: clip;
 }
 
+/* ── Global content cap — 1600px max width, centered.
+   Applies to: nav, hero, intros (credentials + about), video,
+   method, tags, related. The gallery (highlights) is intentionally
+   excluded so it keeps its full-bleed horizontal scroll. The footer
+   is excluded so the "lets dazz!" wordmark can still bleed full width. */
+#heroIntro,
+.intro,
+.video-bleed,
+.method,
+.tags,
+.related {
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+/* The nav stretches full viewport width — its inner content can still
+   align to the 1600px column via its grid + padding. */
+.site-nav { width: 100%; }
+
 img, video {
   display: block;
   max-width: 100%;
@@ -318,13 +337,12 @@ html:not([data-ready]) .split-char { opacity: 0; }
   top: 0;
   z-index: 50;
   width: 100%;
-  background: var(--cream);
+  background: #ffffff;
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  column-gap: 0;
-  align-items: center;          /* centre everything against the DAZZZ logo */
-  padding-top:    clamp(40px, 4.57vw, 66px);
-  padding-bottom: clamp(40px, 4.57vw, 66px);
+  grid-template-columns: 1fr auto 1fr;     /* logo • links (centred) • burger */
+  align-items: center;
+  padding-top:    clamp(28px, 3vw, 44px);
+  padding-bottom: clamp(28px, 3vw, 44px);
   padding-left:   clamp(20px, 2.85vw, 41px);
   padding-right:  clamp(20px, 2.85vw, 41px);
   transition:
@@ -353,12 +371,11 @@ html:not([data-ready]) .split-char { opacity: 0; }
   color: var(--ink);
 }
 
-/* ─── Logo (per-letter SVG assembly — DAZZZ stacked over UNIVERSE) ───── */
+/* ─── Logo (per-letter SVG assembly — single DAZZZ row) ─────────────── */
 .site-nav__logo {
-  grid-column: 3 / span 2;
+  justify-self: start;
   display: flex;
   align-items: center;
-  justify-content: center;
 }
 .site-nav__wordmark.logo-mark {
   display: inline-flex;
@@ -432,11 +449,6 @@ html:not([data-ready]) .split-char { opacity: 0; }
   transition-delay: calc((7 - var(--i, 0)) * 110ms);
 }
 
-/* Dark-theme: invert letters (SVG fills are accent blue → flip to white). */
-body[data-nav-theme="dark"] .logo-mark__letter {
-  filter: brightness(0) invert(1);
-}
-
 /* a11y-only label. */
 .visually-hidden {
   position: absolute;
@@ -447,44 +459,26 @@ body[data-nav-theme="dark"] .logo-mark__letter {
   white-space: nowrap;
 }
 
-/* ─── Nav link groups (About/Work, Clients/Awards, Contact) ─── */
-.site-nav__group {
+/* ─── Primary nav row — 5 single-line uppercase links ──────────────── */
+.site-nav__links {
+  justify-self: center;
   display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 1.2vw, 17px);
-}
-.site-nav__group--about    { grid-column: 6 / span 2; }
-.site-nav__group--clients  { grid-column: 8 / span 2; }
-.site-nav__group--contact  { grid-column: 10 / span 2; }
-
-/* Contact has one link; add a phantom flex item so the group is the same
-   total height as the two-link groups — keeps "Contact us" perfectly level
-   with "About" / "Clients" under the nav's align-items: center.
-   The link rows are wrapped in .nav-word with height: 1.15em (the mask
-   wrapper for the hover effect), so the phantom must match 1.15em — using
-   the bare font-size is 3 px short and pulls Contact us down ~1.7 px. */
-.site-nav__group--contact::after,
-.site-nav__lang::after {
-  content: '';
-  display: block;
-  font-size: clamp(16px, 1.58vw, 23px);   /* anchor 1em to the link size */
-  height: 1.15em;                         /* match .nav-word wrapper height */
+  align-items: center;
+  gap: clamp(20px, 3vw, 56px);
 }
 
-/* ─── Shared link style ─────────────────────────────────────── */
+/* ─── Shared link style ─────────────────────────────────────────────── */
 .site-nav__link {
-  display: inline-block;          /* atomic block so the whole link stays on one line */
+  display: inline-block;
   font-family: var(--ff-sans);
-  font-size: clamp(16px, 1.58vw, 23px);
-  font-weight: 400;
+  font-size: clamp(13px, 1.05vw, 17px);
+  font-weight: 600;
   line-height: 1;
-  color: var(--accent);          /* electric-blue brand voice in default state */
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
-}
-.site-nav__descriptor,
-.site-nav__lang {
-  color: var(--accent);
 }
 
 /* ─── Word-mask hover (Awwwards-style) ───────────────────────────
@@ -541,11 +535,7 @@ body[data-nav-theme="dark"] .logo-mark__letter {
 .site-nav__link:focus-visible .nav-word__inner {
   transform: translateY(-50%);
 }
-/* Scale-up of each word on hover, staggered word-by-word. */
-.site-nav__link:hover .nav-word,
-.site-nav__link:focus-visible .nav-word {
-  transform: scale(1.12);
-}
+/* No font-size scaling on hover — the word-mask alt row still swaps in. */
 
 @media (prefers-reduced-motion: reduce) {
   .nav-word, .nav-word__inner { transition: none; }
@@ -718,7 +708,7 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 
 /* ─── Language switcher ─────────────────────────────────────── */
 .site-nav__lang {
-  grid-column: 12 / span 1;
+  grid-column: 11 / span 1;
   justify-self: end;
   display: flex;
   flex-direction: column;
@@ -726,6 +716,59 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   align-items: flex-end;
 }
 .site-nav__link--muted { opacity: 0.3; }
+
+/* ─── Burger button (Lucide menu ↔ x crossfade) ─────────────────────── */
+.site-nav__burger {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: none;
+  color: var(--ink);
+}
+.site-nav__burger-icons {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: block;
+  pointer-events: none;
+}
+.site-nav__burger-icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  transition:
+    opacity   0.3s  var(--ease-out),
+    transform 0.45s var(--ease-out);
+  will-change: opacity, transform;
+}
+.site-nav__burger-icon--close {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.7);
+}
+body[data-menu-open="true"] .site-nav__burger-icon--open {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.7);
+}
+body[data-menu-open="true"] .site-nav__burger-icon--close {
+  opacity: 1;
+  transform: rotate(0) scale(1);
+}
+/* When menu is open, hide the primary nav row so only logo + burger
+   remain visible. visibility (no transition) avoids restart-loops
+   caused by the syncNavHeight ResizeObserver. */
+body[data-menu-open="true"] .site-nav .site-nav__links {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
 
 /* ─── Responsive collapse ───────────────────────────────────── */
 @media (max-width: 860px) {
@@ -739,6 +782,206 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   .site-nav__wordmark   { font-size: 56px; }
   .site-nav__group,
   .site-nav__lang       { display: none; }  /* mobile menu: Pass 4 */
+}
+
+/* ---------------------------------------------------------------------------
+   SITE MENU — full-screen overlay
+   z-index 45 sits below the sticky nav (50) so the nav bar with ✕ always
+   shows above the overlay. GSAP drives yPercent for open/close.
+   --------------------------------------------------------------------------- */
+
+.site-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: var(--cream);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  pointer-events: none;   /* GSAP + body class enable this on open */
+  will-change: transform;
+}
+body[data-menu-open="true"] .site-menu {
+  pointer-events: auto;
+}
+
+/* Inner: padding-top must clear the sticky nav height.
+   --nav-h is set by JS (syncNavHeight) on every resize. */
+.site-menu__inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(var(--nav-h, 180px) + clamp(24px, 2.5vw, 40px))  /* top: nav + gap */
+    clamp(20px, 2.85vw, 41px)                               /* right */
+    clamp(40px, 4vw, 60px)                                  /* bottom */
+    clamp(20px, 2.85vw, 41px);                              /* left */
+  gap: clamp(40px, 5vw, 72px);
+}
+
+/* Two-column body */
+.site-menu__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 5vw, 80px);
+  align-items: start;
+}
+
+/* Left column */
+.site-menu__col--lead {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 3vw, 48px);
+}
+
+.site-menu__heading {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-serif-display);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--ink);
+  margin: 0;
+}
+
+.site-menu__addresses {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vw, 28px);
+}
+.site-menu__address {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.site-menu__city {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+.site-menu__addr {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.site-menu__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding: 14px 22px;
+  align-self: flex-start;
+}
+.site-menu__whatsapp svg { flex-shrink: 0; }
+
+/* Right column — form */
+.site-menu__col--form {
+  display: flex;
+  flex-direction: column;
+}
+.site-menu__form {
+  display: flex;
+  flex-direction: column;
+}
+.site-menu__field {
+  border-bottom: 1px solid rgba(15, 14, 12, 0.2);
+}
+.site-menu__input {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: clamp(14px, 1.6vw, 22px) 0;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-md);
+  font-weight: 400;
+  color: var(--ink);
+  outline: none;
+}
+.site-menu__input::placeholder {
+  color: var(--ink-55);
+}
+.site-menu__input:focus-visible {
+  outline: none;
+}
+.site-menu__field:focus-within {
+  border-bottom-color: var(--accent);
+}
+
+.site-menu__submit {
+  margin-top: clamp(24px, 2.5vw, 40px);
+  background: var(--accent);
+  color: var(--cream);
+  border: 0;
+  padding: clamp(14px, 1.5vw, 20px) clamp(24px, 2.5vw, 36px);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: none;
+  width: 100%;
+}
+
+/* Social row */
+.site-menu__social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(32px, 5vw, 80px);
+  padding-top: clamp(24px, 3vw, 48px);
+  border-top: 1px solid rgba(15, 14, 12, 0.15);
+}
+/* Mask wrapper: clips the link while it slides up from below — the same
+   yPercent: 110 → 0 reveal pattern used for the footer city names. */
+.site-menu__social-mask {
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.15;
+  vertical-align: bottom;
+}
+.site-menu__social-link {
+  display: inline-block;
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: var(--fs-serif-italic);
+  font-weight: 400;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+.site-menu__social-link:hover {
+  color: var(--accent);
+}
+
+/* ── Reveal-element initial states ───────────────────────────────────
+   Hidden by default; the GSAP timeline animates them in when the
+   overlay opens, then resets on close. Using CSS-defined initial state
+   guarantees no flash-of-content before GSAP runs. */
+.site-menu__reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  will-change: transform, opacity;
+}
+.site-menu__social-inner {
+  /* yPercent: 110 = below the mask edge by a little extra so descenders
+     ("g") are fully tucked in. Set via JS for GSAP control. */
+  transform: translateY(110%);
+  display: inline-block;
 }
 
 /* ---------------------------------------------------------------------------
@@ -855,8 +1098,14 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   background: var(--cream);
   color: var(--ink);
   width: 100%;
-  padding: clamp(40px, 4.7vw, 68px) clamp(20px, 2.85vw, 41px);
+  padding: clamp(40px, 4.7vw, 68px) 0;
   box-sizing: border-box;
+}
+
+/* About the project — narrower body for readable line length. */
+.intro[aria-label="About the project"] .intro__body {
+  width: auto;
+  max-width: 800px;
 }
 
 /* — Title row: "En Coulisse" ───── "Immersive" ──────────────────── */
@@ -1007,13 +1256,13 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 
 .video-bleed {
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 70vh;
   background: var(--ink);
   overflow: hidden;
 }
-@supports (height: 100svh) {
-  .video-bleed { height: 100svh; }
+@supports (height: 70svh) {
+  .video-bleed { height: 70svh; }
 }
 .video-bleed__media {
   width: 100%;
@@ -1529,8 +1778,8 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 }
 .accent-mark__square {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 24px;
+  height: 24px;
   background: var(--accent);
 }
 .tags__list {
@@ -2052,6 +2301,7 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   transform-origin: left bottom;
   transition: transform 0.7s var(--ease-out);
   will-change: transform;
+  filter: brightness(0) invert(1) brightness(0.25);
 }
 /* Word-gap between "lets" and "dazz!" */
 .footer__word-gap {
