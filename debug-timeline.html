@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GSAP Timeline Debugger — Menu Animation</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Instrument+Serif:ital@0;1&display=swap">
+
+  <!-- Reuse the site's stylesheet so the menu preview matches production. -->
+  <link rel="stylesheet" href="style.css?v=20260525-85">
+
+  <style>
+    /* ───────────── Debug app shell ───────────── */
+    :root {
+      --dbg-bg:        #0e0f12;
+      --dbg-panel:     #14161b;
+      --dbg-line:      #23262d;
+      --dbg-text:      #e6e8ee;
+      --dbg-muted:     #8a8f99;
+      --dbg-accent:    #4cc9ff;
+      --dbg-warm:      #ffb066;
+      --dbg-green:     #5ad07c;
+      --dbg-pink:      #ff6aa9;
+      --dbg-purple:    #b27aff;
+      --dbg-row-h:     22px;
+      --dbg-mono:      ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--dbg-bg);
+      color: var(--dbg-text);
+      font-family: "Instrument Sans", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.4;
+      /* Force default cursor across the entire debug app. */
+      cursor: default;
+    }
+    /* Reset cursor on everything by default; specific elements re-enable
+       interactive cursors below. */
+    *, *::before, *::after { cursor: inherit; }
+
+    .dbg {
+      display: grid;
+      /* Preview takes the top half; timeline panels fill the rest. */
+      grid-template-rows: auto 50vh auto auto 1fr auto;
+      min-height: 100vh;
+    }
+
+    /* Top bar */
+    .dbg__top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 20px;
+      background: var(--dbg-panel);
+      border-bottom: 1px solid var(--dbg-line);
+    }
+    .dbg__title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .dbg__title small {
+      color: var(--dbg-muted);
+      font-weight: 400;
+      margin-left: 6px;
+    }
+    .dbg__top-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--dbg-muted);
+      font-family: var(--dbg-mono);
+    }
+
+    /* Transport */
+    .dbg__transport {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--dbg-panel);
+      border-bottom: 1px solid var(--dbg-line);
+    }
+    .dbg__btn {
+      width: 36px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--dbg-bg);
+      color: var(--dbg-text);
+      border: 1px solid var(--dbg-line);
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: var(--dbg-mono);
+      font-size: 12px;
+    }
+    .dbg__btn--accent {
+      border-color: var(--dbg-accent);
+      color: var(--dbg-accent);
+    }
+    .dbg__btn:hover { border-color: var(--dbg-accent); color: var(--dbg-accent); }
+    .dbg__btn:active { transform: scale(0.96); }
+
+    .dbg__time {
+      font-family: var(--dbg-mono);
+      font-size: 12px;
+      color: var(--dbg-muted);
+      min-width: 130px;
+    }
+    .dbg__time strong { color: var(--dbg-text); }
+
+    .dbg__scrubber {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--dbg-line);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+    .dbg__scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--dbg-accent);
+      cursor: pointer;
+    }
+    .dbg__scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--dbg-accent);
+      border: 0;
+      cursor: pointer;
+    }
+
+    .dbg__speed {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--dbg-muted);
+    }
+    .dbg__speed select {
+      background: var(--dbg-bg);
+      color: var(--dbg-text);
+      border: 1px solid var(--dbg-line);
+      border-radius: 4px;
+      padding: 4px 6px;
+      font-family: var(--dbg-mono);
+      font-size: 12px;
+    }
+
+    /* Timeline visualisation */
+    .dbg__tl {
+      position: relative;
+      padding: 0;
+      background: var(--dbg-panel);
+      border-bottom: 1px solid var(--dbg-line);
+      overflow-x: auto;
+      overflow-y: auto;
+    }
+    .dbg__tl-inner {
+      position: relative;
+      min-width: 800px;
+    }
+
+    .dbg__ruler {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+      height: 26px;
+      background: var(--dbg-panel);
+      border-bottom: 1px solid var(--dbg-line);
+      overflow: hidden;
+    }
+    .dbg__ruler-tick {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--dbg-line);
+    }
+    .dbg__ruler-tick--major { background: rgba(255,255,255,0.18); }
+    .dbg__ruler-label {
+      position: absolute;
+      top: 4px;
+      transform: translateX(-50%);
+      font-family: var(--dbg-mono);
+      font-size: 10px;
+      color: var(--dbg-muted);
+    }
+
+    .dbg__tracks {
+      position: relative;
+      padding: 8px 0;
+    }
+
+    .dbg__row {
+      position: relative;
+      height: var(--dbg-row-h);
+      display: flex;
+      align-items: center;
+    }
+    .dbg__row-label {
+      position: absolute;
+      left: 8px;
+      font-family: var(--dbg-mono);
+      font-size: 11px;
+      color: var(--dbg-muted);
+      white-space: nowrap;
+      z-index: 2;
+      pointer-events: none;
+      text-shadow: 0 0 4px var(--dbg-panel);
+    }
+    .dbg__bar {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      background: var(--dbg-accent);
+      border-radius: 3px;
+      opacity: 0.85;
+      cursor: grab;
+      transition: opacity 0.15s, outline-color 0.15s;
+      outline: 1px solid transparent;
+      outline-offset: 1px;
+      user-select: none;
+    }
+    .dbg__bar:hover { opacity: 1; outline-color: rgba(255,255,255,0.4); }
+    .dbg__bar.is-active { outline-color: var(--dbg-text); }
+    .dbg__bar.is-selected { outline: 1.5px solid #fff; outline-offset: 1px; }
+    .dbg__bar.is-dragging { cursor: grabbing; opacity: 1; }
+    /* Resize affordances — left/right slim grip strips inside each bar.
+       Pointer cursor flips to ew-resize when hovering these regions. */
+    .dbg__bar-grip {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 7px;
+      cursor: ew-resize;
+      background: rgba(0,0,0,0.18);
+      z-index: 2;
+    }
+    .dbg__bar-grip--l { left: 0;  border-radius: 3px 0 0 3px; }
+    .dbg__bar-grip--r { right: 0; border-radius: 0 3px 3px 0; }
+    .dbg__bar:hover .dbg__bar-grip { background: rgba(0,0,0,0.32); }
+    .dbg__bar-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      font-size: 10px;
+      font-family: var(--dbg-mono);
+      color: rgba(0,0,0,0.85);
+      white-space: nowrap;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .dbg__playhead {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--dbg-warm);
+      z-index: 5;
+      pointer-events: none;
+      box-shadow: 0 0 8px rgba(255, 176, 102, 0.4);
+    }
+
+    /* Detail panel */
+    .dbg__detail {
+      padding: 12px 20px;
+      background: var(--dbg-panel);
+      border-bottom: 1px solid var(--dbg-line);
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 20px;
+      font-family: var(--dbg-mono);
+      font-size: 12px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .dbg__detail dt {
+      color: var(--dbg-muted);
+      margin: 0;
+    }
+    .dbg__detail dd {
+      color: var(--dbg-text);
+      margin: 0;
+    }
+    .dbg__detail.is-empty {
+      display: block;
+      color: var(--dbg-muted);
+      font-style: italic;
+    }
+
+    /* Preview area — sits at the top of the page (above the timeline)
+       so animation changes are visible at a glance while iterating. */
+    .dbg__preview {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 320px;
+      background: #1a1c22;
+      overflow: hidden;
+      border-bottom: 1px solid var(--dbg-line);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    /* 16:9 window. Fits inside the preview area without overflow —
+       width or height shrinks to keep aspect ratio. */
+    .dbg__preview-frame {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      /* Either width or height ends up being the constraint, whichever
+         is smaller after applying the aspect ratio. */
+      width: min(100%, calc((50vh - 80px) * 16 / 9));
+      max-width: 100%;
+      max-height: 100%;
+      overflow: hidden;
+      background: var(--cream);
+      border: 1px solid var(--dbg-line);
+      border-radius: 4px;
+    }
+    /* Render the menu at 250% × 250%, then transform: scale(0.4) to a
+       40 % render. The result fits exactly inside the 16:9 window so the
+       menu fills the preview while showing at the requested scale. */
+    .dbg__preview .site-menu {
+      position: absolute !important;
+      top: 0 !important;
+      left: 0 !important;
+      inset: auto !important;
+      width: 250% !important;
+      height: 250% !important;
+      transform: scale(0.4);
+      transform-origin: 0 0;
+    }
+
+    /* Color the bars by phase */
+    .dbg__bar[data-phase="panel"]    { background: var(--dbg-accent); }
+    .dbg__bar[data-phase="heading"]  { background: var(--dbg-purple); }
+    .dbg__bar[data-phase="lead"]     { background: var(--dbg-green); }
+    .dbg__bar[data-phase="field"]    { background: var(--dbg-warm); }
+    .dbg__bar[data-phase="submit"]   { background: #ff8a8a; }
+    .dbg__bar[data-phase="social"]   { background: var(--dbg-pink); }
+
+    /* Editor inputs */
+    .dbg__editor {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(140px, 1fr));
+      gap: 10px;
+      padding: 12px 20px;
+      background: var(--dbg-panel);
+      border-bottom: 1px solid var(--dbg-line);
+    }
+    .dbg__editor label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--dbg-muted);
+      font-family: var(--dbg-mono);
+    }
+    .dbg__editor input,
+    .dbg__editor select {
+      background: var(--dbg-bg);
+      color: var(--dbg-text);
+      border: 1px solid var(--dbg-line);
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: var(--dbg-mono);
+      font-size: 12px;
+    }
+    .dbg__editor input:focus,
+    .dbg__editor select:focus { outline: none; border-color: var(--dbg-accent); }
+
+    .dbg__editor-empty {
+      grid-column: 1 / -1;
+      color: var(--dbg-muted);
+      font-style: italic;
+      font-family: var(--dbg-mono);
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="dbg">
+
+    <!-- ─── Header ─── -->
+    <header class="dbg__top">
+      <div class="dbg__title">
+        GSAP Timeline Debugger
+        <small>· Menu reveal animation</small>
+      </div>
+      <div class="dbg__top-right">
+        <button class="dbg__btn dbg__btn--accent" id="btnCopy" style="width:auto;padding:0 10px;" title="Copy current config as JS">Copy config</button>
+        <span id="dbgState">paused</span>
+      </div>
+    </header>
+
+    <!-- ─── Preview (top half — see animation while editing) ─── -->
+    <section class="dbg__preview">
+      <div class="dbg__preview-frame">
+        <!-- Menu replica — exact same markup as production. -->
+        <div class="site-menu" id="menuPreview" aria-hidden="false" style="z-index:1">
+          <div class="site-menu__inner">
+
+            <div class="site-menu__body">
+
+              <div class="site-menu__col site-menu__col--lead">
+                <p class="site-menu__heading site-menu__reveal" data-reveal="heading">Let's dazzz!</p>
+
+                <div class="site-menu__addresses">
+                  <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+                    <span class="site-menu__city">Dubai</span>
+                    <span class="site-menu__addr">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+                  </div>
+                  <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+                    <span class="site-menu__city">Kazakhstan</span>
+                    <span class="site-menu__addr">Almaty, Medeu District, Abay Ave, 23</span>
+                  </div>
+                </div>
+
+                <a class="site-menu__whatsapp site-menu__reveal" data-reveal="lead" href="#">
+                  <span>WhatsApp</span>
+                </a>
+              </div>
+
+              <div class="site-menu__col site-menu__col--form">
+                <form class="site-menu__form" novalidate>
+                  <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" placeholder="Your name"></div>
+                  <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" placeholder="Business email…"></div>
+                  <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" placeholder="Phone"></div>
+                  <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" placeholder="Few words about the project…"></div>
+                  <button class="site-menu__submit site-menu__reveal" data-reveal="submit" type="button">Schedule a call</button>
+                </form>
+              </div>
+
+            </div>
+
+            <nav class="site-menu__social">
+              <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Instagram</a></span>
+              <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Linked In</a></span>
+              <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Vimeo</a></span>
+            </nav>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─── Transport ─── -->
+    <div class="dbg__transport">
+      <button class="dbg__btn" id="btnPlay" title="Play (space)">▶</button>
+      <button class="dbg__btn" id="btnPause" title="Pause (space)">⏸</button>
+      <button class="dbg__btn" id="btnRestart" title="Restart (r)">⏮</button>
+      <button class="dbg__btn" id="btnReverse" title="Reverse">◀</button>
+      <span class="dbg__time">
+        <strong id="dbgTime">0.000s</strong> / <span id="dbgDur">0.000s</span>
+      </span>
+      <input class="dbg__scrubber" id="scrubber" type="range" min="0" max="1" step="0.001" value="0">
+      <label class="dbg__speed">
+        Speed
+        <select id="speed">
+          <option value="0.1">0.1x</option>
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </label>
+    </div>
+
+    <!-- ─── Inline editor for selected tween ─── -->
+    <div class="dbg__editor" id="editor">
+      <div class="dbg__editor-empty">Click a bar in the timeline to edit its parameters.</div>
+    </div>
+
+    <!-- ─── Timeline visualisation ─── -->
+    <div class="dbg__tl">
+      <div class="dbg__tl-inner" id="tlInner">
+        <div class="dbg__ruler" id="ruler"></div>
+        <div class="dbg__tracks" id="tracks"></div>
+        <div class="dbg__playhead" id="playhead" style="left: 0;"></div>
+      </div>
+    </div>
+
+    <!-- ─── Selected-tween details ─── -->
+    <dl class="dbg__detail is-empty" id="detail">No tween selected.</dl>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script>
+    /* ───────────────────────────────────────────────────────────────────
+       GSAP Timeline Debugger
+       ───────────────────────────────────────────────────────────────────
+
+       Mirrors the menu reveal timeline from main.js → runMenuOverlay().
+       Iterate on durations / staggers / eases here; once the animation
+       feels right, port the numbers back into main.js.
+
+       Timeline phases (and their default values):
+         · panel    overlay clip-path top → 0%        0.85s expo.inOut
+         · heading  y+opacity reveal                  0.7s  expo.out   @ -0.35
+         · lead     stagger 0.08 (heading + addr + WA) 0.65 expo.out   @ -0.55
+         · field    stagger 0.07 (4 form fields)      0.55  expo.out   @ -0.60
+         · submit   schedule-a-call button rise       0.5   expo.out   @ -0.20
+         · social   stagger 0.18 (3 socials, mask)    0.7   expo.out   @ -0.15
+       (@ NN means the tween position relative to the previous tween's end)
+    */
+
+    const overlay   = document.getElementById('menuPreview');
+    const headingEls = overlay.querySelectorAll('[data-reveal="heading"]');
+    const leadEls    = overlay.querySelectorAll('[data-reveal="lead"]');
+    const fieldEls   = overlay.querySelectorAll('[data-reveal="field"]');
+    const submitEl   = overlay.querySelector('[data-reveal="submit"]');
+    const socialEls  = overlay.querySelectorAll('[data-reveal="social"]');
+
+    /* Phase config — modify these to retune. The buildTimeline() function
+       rebuilds the GSAP timeline from this config and re-renders the
+       Gantt visualisation. */
+    const config = [
+      { id: 'panel',   label: 'panel',         target: overlay,    pos: 0,        duration: 0.85, ease: 'expo.inOut', kind: 'clipPath' },
+      { id: 'heading', label: 'heading',       target: headingEls, pos: '-=0.35', duration: 0.7,  ease: 'expo.out',   kind: 'yOpacity' },
+      { id: 'lead',    label: 'lead (stagger)',target: leadEls,    pos: '-=0.55', duration: 0.65, ease: 'expo.out',   stagger: 0.08, kind: 'yOpacity' },
+      { id: 'field',   label: 'field (stagger)',target: fieldEls,  pos: '-=0.60', duration: 0.55, ease: 'expo.out',   stagger: 0.07, kind: 'yOpacity' },
+      { id: 'submit',  label: 'submit',        target: submitEl,   pos: '-=0.20', duration: 0.5,  ease: 'expo.out',   kind: 'yOpacity' },
+      { id: 'social',  label: 'social (stagger)',target: socialEls,pos: '-=0.15', duration: 0.7,  ease: 'expo.out',   stagger: 0.18, kind: 'yPercentSocial' },
+    ];
+
+    let tl;            // current timeline
+    let selectedIdx = null;
+
+    function applyInitialState() {
+      gsap.set(overlay,    { clipPath: 'inset(0 0 100% 0)' });
+      gsap.set([headingEls, leadEls, fieldEls, submitEl], { y: 28, opacity: 0 });
+      // y: 0 is mandatory — the CSS rule `transform: translateY(110%)`
+      // pre-translates the element, which GSAP caches as a pixel value
+      // in `y`. Without resetting y here, the tween's yPercent: 0 endpoint
+      // would leave that cached y in place, hiding the socials forever.
+      gsap.set(socialEls,  { yPercent: 110, y: 0 });
+    }
+
+    function buildTimeline() {
+      if (tl) tl.kill();
+      applyInitialState();
+
+      tl = gsap.timeline({ paused: true });
+
+      for (const phase of config) {
+        const vars = { duration: phase.duration, ease: phase.ease };
+        if (phase.stagger != null) vars.stagger = phase.stagger;
+
+        if (phase.kind === 'clipPath') {
+          vars.clipPath = 'inset(0 0 0% 0)';
+        } else if (phase.kind === 'yOpacity') {
+          vars.y = 0;
+          vars.opacity = 1;
+        } else if (phase.kind === 'yPercentSocial') {
+          vars.yPercent = 0;
+          vars.y = 0;
+        }
+
+        const child = tl.to(phase.target, vars, phase.pos);
+        // The latest added child is the last in getChildren()
+        const children = tl.getChildren(false, true, false);
+        phase._tween = children[children.length - 1];
+      }
+
+      // Hook GSAP ticker for playhead/scrubber sync.
+      return tl;
+    }
+
+    /* ───────────────────────── Timeline visualisation ─────────────────────── */
+
+    const PIXELS_PER_SECOND = 280;   // horizontal scale of the Gantt
+
+    function renderTimeline() {
+      const ruler  = document.getElementById('ruler');
+      const tracks = document.getElementById('tracks');
+      const inner  = document.getElementById('tlInner');
+
+      ruler.innerHTML = '';
+      tracks.innerHTML = '';
+
+      const totalDuration = tl.duration();
+      const pxTotal = Math.max(800, Math.ceil(totalDuration * PIXELS_PER_SECOND) + 80);
+      inner.style.width = pxTotal + 'px';
+
+      // Ruler with ticks every 0.1s, labels every 0.5s.
+      for (let t = 0; t <= totalDuration; t = +(t + 0.1).toFixed(2)) {
+        const x = t * PIXELS_PER_SECOND;
+        const tick = document.createElement('div');
+        tick.className = 'dbg__ruler-tick';
+        const isMajor = Math.abs(Math.round(t * 2) / 2 - t) < 1e-3;
+        if (isMajor) tick.classList.add('dbg__ruler-tick--major');
+        tick.style.left = x + 'px';
+        ruler.appendChild(tick);
+        if (isMajor) {
+          const label = document.createElement('div');
+          label.className = 'dbg__ruler-label';
+          label.style.left = x + 'px';
+          label.textContent = t.toFixed(1) + 's';
+          ruler.appendChild(label);
+        }
+      }
+
+      // One row PER TARGET — every animated element gets its own
+       // swimlane so timing and stagger are easy to read at a glance.
+      config.forEach((phase, i) => {
+        const targets = phase.target?.length ? Array.from(phase.target) : [phase.target];
+        const start   = phase._tween.startTime();
+        const dur     = phase.duration;
+        const stagger = phase.stagger || 0;
+
+        targets.forEach((target, k) => {
+          const row = document.createElement('div');
+          row.className = 'dbg__row';
+          tracks.appendChild(row);
+
+          const label = document.createElement('div');
+          label.className = 'dbg__row-label';
+          label.textContent = labelForTarget(phase, target, k, targets.length);
+          row.appendChild(label);
+
+          const bar = document.createElement('div');
+          bar.className = 'dbg__bar';
+          bar.dataset.phase = phase.id;
+          bar.dataset.phaseIdx = i;
+          bar.dataset.iter = k;
+          bar.style.left  = ((start + k * stagger) * PIXELS_PER_SECOND) + 'px';
+          bar.style.width = (dur * PIXELS_PER_SECOND) + 'px';
+
+          if (k === 0) {
+            const txt = document.createElement('div');
+            txt.className = 'dbg__bar-text';
+            txt.textContent = phase.id + (stagger ? ` ×${targets.length} @${stagger}s` : '');
+            bar.appendChild(txt);
+          }
+
+          // Resize grips
+          const gripL = document.createElement('div');
+          gripL.className = 'dbg__bar-grip dbg__bar-grip--l';
+          const gripR = document.createElement('div');
+          gripR.className = 'dbg__bar-grip dbg__bar-grip--r';
+          bar.appendChild(gripL);
+          bar.appendChild(gripR);
+
+          attachBarInteractions(bar, phase, i);
+          row.appendChild(bar);
+        });
+      });
+
+      document.getElementById('dbgDur').textContent = totalDuration.toFixed(3) + 's';
+    }
+
+    /* Derive a short, recognisable label per target element. Special-
+       case the overlay (whole page) so we don't grab a deep input's
+       placeholder. For form fields use the DIRECT child input's
+       placeholder; otherwise use the target's own text content. */
+    function labelForTarget(phase, target, k, total) {
+      if (phase.id === 'panel') return 'panel · overlay';
+      if (!target) return `${phase.id}-${k + 1}`;
+
+      let pick = '';
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        pick = target.placeholder || '';
+      } else {
+        const directInput = target.querySelector?.(':scope > input, :scope > textarea');
+        if (directInput && directInput.placeholder) {
+          pick = directInput.placeholder;
+        } else {
+          pick = (target.textContent || '').trim().replace(/\s+/g, ' ');
+        }
+      }
+      pick = pick.slice(0, 28);
+      const prefix = total > 1 ? `${phase.id} ${k + 1}` : phase.id;
+      return pick ? `${prefix} · ${pick}` : prefix;
+    }
+
+    /* ───────────── Drag-to-edit (move + resize) ─────────────
+       Click middle → drag horizontally to move the phase.
+       Click grip   → drag horizontally to stretch / shrink duration.
+       On release, write the new value back into `config[idx]`,
+       rebuild the GSAP timeline + the Gantt, and snap to scrub
+       position so playback continues smoothly.                 */
+    function attachBarInteractions(bar, phase, idx) {
+      let mode = null;       // 'move' | 'resize-l' | 'resize-r' | 'click'
+      let startX = 0;
+      let initialPos = 0;
+      let initialDur = 0;
+      let movedPx = 0;
+      let down = false;
+
+      const onDown = (e) => {
+        if (e.button !== 0) return;
+        down = true;
+        movedPx = 0;
+        startX = e.clientX;
+        initialPos = phase._tween.startTime();
+        initialDur = phase.duration;
+
+        if (e.target.classList.contains('dbg__bar-grip--l'))      mode = 'resize-l';
+        else if (e.target.classList.contains('dbg__bar-grip--r')) mode = 'resize-r';
+        else                                                      mode = 'move';
+
+        bar.classList.add('is-dragging');
+        document.body.style.cursor = (mode === 'move') ? 'grabbing' : 'ew-resize';
+        e.preventDefault();
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+      };
+
+      const onMove = (e) => {
+        if (!down) return;
+        const dx = e.clientX - startX;
+        movedPx = Math.abs(dx);
+        const dt = dx / PIXELS_PER_SECOND;
+
+        // Move the WHOLE phase visually — find all bars sharing this idx
+        // and offset them together. We also flex bar widths in resize modes.
+        const groupBars = document.querySelectorAll(`.dbg__bar[data-phase-idx="${idx}"]`);
+
+        if (mode === 'move') {
+          groupBars.forEach((b) => {
+            const k = +b.dataset.iter;
+            const baseLeft = (initialPos + k * (phase.stagger || 0)) * PIXELS_PER_SECOND;
+            b.style.left = (baseLeft + dx) + 'px';
+          });
+        } else if (mode === 'resize-r') {
+          const newDur = Math.max(0.05, initialDur + dt);
+          groupBars.forEach((b) => { b.style.width = (newDur * PIXELS_PER_SECOND) + 'px'; });
+        } else if (mode === 'resize-l') {
+          // Dragging the left grip shifts position AND shrinks/grows duration.
+          const newDur = Math.max(0.05, initialDur - dt);
+          const newPos = initialPos + dt;
+          groupBars.forEach((b) => {
+            const k = +b.dataset.iter;
+            b.style.left  = ((newPos + k * (phase.stagger || 0)) * PIXELS_PER_SECOND) + 'px';
+            b.style.width = (newDur * PIXELS_PER_SECOND) + 'px';
+          });
+        }
+      };
+
+      const onUp = (e) => {
+        if (!down) return;
+        down = false;
+        bar.classList.remove('is-dragging');
+        document.body.style.cursor = '';
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+
+        // < 4 px of movement → treat as a click → just select.
+        if (movedPx < 4) {
+          selectPhase(idx);
+          return;
+        }
+
+        const dt = (e.clientX - startX) / PIXELS_PER_SECOND;
+        if (mode === 'move') {
+          phase.pos = +(initialPos + dt).toFixed(3);
+        } else if (mode === 'resize-r') {
+          phase.duration = +Math.max(0.05, initialDur + dt).toFixed(3);
+        } else if (mode === 'resize-l') {
+          phase.duration = +Math.max(0.05, initialDur - dt).toFixed(3);
+          phase.pos      = +(initialPos + dt).toFixed(3);
+        }
+
+        rebuild();
+        selectPhase(idx);
+      };
+
+      bar.addEventListener('mousedown', onDown);
+    }
+
+    /* ───────────────────────── Selection + editor ─────────────────────── */
+
+    function selectPhase(idx) {
+      selectedIdx = idx;
+      // Highlight active bars
+      document.querySelectorAll('.dbg__bar').forEach(b => b.classList.toggle('is-selected', +b.dataset.phaseIdx === idx));
+
+      const phase = config[idx];
+      const detail = document.getElementById('detail');
+      const start = phase._tween.startTime();
+      detail.classList.remove('is-empty');
+      detail.innerHTML = `
+        <dt>id</dt>           <dd>${phase.id}</dd>
+        <dt>position</dt>     <dd>${phase.pos}  (resolved: ${start.toFixed(3)}s)</dd>
+        <dt>duration</dt>     <dd>${phase.duration}s</dd>
+        <dt>ease</dt>         <dd>${phase.ease}</dd>
+        <dt>stagger</dt>      <dd>${phase.stagger ?? '—'}</dd>
+        <dt>targets</dt>      <dd>${phase.target?.length ?? 1}</dd>
+        <dt>kind</dt>         <dd>${phase.kind}</dd>
+      `;
+
+      // Editor inputs
+      const editor = document.getElementById('editor');
+      editor.innerHTML = `
+        <label>position
+          <input type="text" id="ed-pos" value="${phase.pos}">
+        </label>
+        <label>duration (s)
+          <input type="number" id="ed-dur" value="${phase.duration}" step="0.05" min="0">
+        </label>
+        <label>ease
+          <select id="ed-ease">
+            ${EASES.map(e => `<option value="${e}" ${e === phase.ease ? 'selected' : ''}>${e}</option>`).join('')}
+          </select>
+        </label>
+        <label>stagger (s)
+          <input type="number" id="ed-stagger" value="${phase.stagger ?? 0}" step="0.01" min="0" ${phase.stagger == null ? 'disabled' : ''}>
+        </label>
+      `;
+      document.getElementById('ed-pos').addEventListener('change',     e => { phase.pos = e.target.value; rebuild(); });
+      document.getElementById('ed-dur').addEventListener('change',     e => { phase.duration = parseFloat(e.target.value) || 0; rebuild(); });
+      document.getElementById('ed-ease').addEventListener('change',    e => { phase.ease = e.target.value; rebuild(); });
+      const stEl = document.getElementById('ed-stagger');
+      if (stEl && !stEl.disabled) {
+        stEl.addEventListener('change', e => { phase.stagger = parseFloat(e.target.value) || 0; rebuild(); });
+      }
+    }
+
+    function rebuild() {
+      const prevProgress = tl.progress();
+      const wasPlaying   = tl.isActive();
+      buildTimeline();
+      renderTimeline();
+      if (selectedIdx != null) selectPhase(selectedIdx);
+      // Resume at the same progress so iteration doesn't feel jarring.
+      tl.progress(prevProgress);
+      if (wasPlaying) tl.play();
+    }
+
+    const EASES = [
+      'none','power1.in','power1.out','power1.inOut',
+      'power2.in','power2.out','power2.inOut',
+      'power3.in','power3.out','power3.inOut',
+      'power4.in','power4.out','power4.inOut',
+      'expo.in','expo.out','expo.inOut',
+      'sine.in','sine.out','sine.inOut',
+      'circ.in','circ.out','circ.inOut',
+      'back.in','back.out','back.inOut',
+      'elastic.out(1, 0.3)',
+    ];
+
+    /* ───────────────────────── Transport + sync ─────────────────────── */
+
+    const btnPlay    = document.getElementById('btnPlay');
+    const btnPause   = document.getElementById('btnPause');
+    const btnRestart = document.getElementById('btnRestart');
+    const btnReverse = document.getElementById('btnReverse');
+    const scrubber   = document.getElementById('scrubber');
+    const speedSel   = document.getElementById('speed');
+    const timeEl     = document.getElementById('dbgTime');
+    const stateEl    = document.getElementById('dbgState');
+    const playhead   = document.getElementById('playhead');
+
+    let scrubbing = false;
+    scrubber.addEventListener('input', () => {
+      scrubbing = true;
+      tl.pause();
+      tl.progress(parseFloat(scrubber.value));
+    });
+    scrubber.addEventListener('change', () => { scrubbing = false; });
+
+    btnPlay.addEventListener('click',    () => tl.play());
+    btnPause.addEventListener('click',   () => tl.pause());
+    btnRestart.addEventListener('click', () => tl.restart());
+    btnReverse.addEventListener('click', () => tl.reverse());
+    speedSel.addEventListener('change',  () => tl.timeScale(parseFloat(speedSel.value)));
+
+    /* Click anywhere on the timeline track (ruler or empty row space) to
+       seek to that time and play from there. Clicks on a bar are caught
+       by the bar's own mousedown handler and skipped here. */
+    document.getElementById('tlInner').addEventListener('click', (e) => {
+      if (e.target.closest('.dbg__bar')) return;
+      const inner = document.getElementById('tlInner');
+      const x = e.clientX - inner.getBoundingClientRect().left;
+      const t = Math.max(0, Math.min(tl.duration(), x / PIXELS_PER_SECOND));
+      tl.time(t).play();
+    });
+
+    /* Dump the current config as paste-ready JavaScript so the user can
+       copy the tuned values back into main.js → runMenuOverlay(). */
+    document.getElementById('btnCopy').addEventListener('click', () => {
+      const lines = config.map((p) => {
+        const parts = [
+          `id: '${p.id}'`,
+          `pos: ${typeof p.pos === 'string' ? `'${p.pos}'` : p.pos}`,
+          `duration: ${p.duration}`,
+          `ease: '${p.ease}'`,
+        ];
+        if (p.stagger != null) parts.push(`stagger: ${p.stagger}`);
+        return '  { ' + parts.join(', ') + ' }';
+      });
+      const out = '[\n' + lines.join(',\n') + '\n]';
+      navigator.clipboard.writeText(out).then(() => {
+        const btn = document.getElementById('btnCopy');
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 1200);
+      });
+      console.log(out);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.matches('input, textarea, select')) return;
+      if (e.code === 'Space') { e.preventDefault(); tl.paused() ? tl.play() : tl.pause(); }
+      else if (e.key === 'r' || e.key === 'R') { tl.restart(); }
+    });
+
+    function tick() {
+      const dur = tl.duration();
+      const t   = tl.time();
+      const p   = dur ? t / dur : 0;
+      if (!scrubbing) scrubber.value = p;
+      timeEl.textContent = t.toFixed(3) + 's';
+      playhead.style.left = (t * PIXELS_PER_SECOND) + 'px';
+      stateEl.textContent = tl.paused() ? 'paused' : (tl.reversed() ? 'reversing' : 'playing');
+
+      // Highlight active bars
+      document.querySelectorAll('.dbg__bar').forEach(b => {
+        const idx = +b.dataset.phaseIdx;
+        const phase = config[idx];
+        const start = phase._tween.startTime();
+        const end   = start + phase.duration + (phase.stagger || 0) * ((phase.target?.length || 1) - 1);
+        b.classList.toggle('is-active', t >= start && t <= end && !tl.paused());
+      });
+    }
+
+    /* ───────────────────────── Init ─────────────────────── */
+
+    buildTimeline();
+    renderTimeline();
+    gsap.ticker.add(tick);
+
+    // Auto-play once so the user sees the animation immediately.
+    setTimeout(() => tl.play(), 200);
+  </script>
+
+</body>
+</html>

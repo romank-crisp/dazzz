@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DAZZZ Universe — Creative Studio &amp; Event Buro</title>
+  <meta name="description" content="DAZZZ Universe — a creative studio and event buro inspiring brands.">
+
+  <link rel="icon" type="image/png" href="assets/img/fav.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap">
+
+  <link rel="stylesheet" href="style.css?v=20260508-60">
+
+  <style>
+    /* ── Home hero — pinned cinematic intro ────────────────────────────────
+       Section is one viewport tall; ScrollTrigger's pin spacer adds the
+       extra scroll distance (declared in JS as `end: '+=500%'`). */
+    .home-hero {
+      position: relative;
+      height: 100vh;
+      background: var(--cream);
+    }
+    .home-hero__viewport {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+      background: var(--cream);
+    }
+
+    /* — Horizontal logo: DAZZZ aligned to the LEFT edge of the canvas;
+       UNIVERSE follows on the same baseline. */
+    .home-hero__logo {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding-left: clamp(20px, 2.85vw, 41px);
+      z-index: 3;
+      pointer-events: none;
+    }
+    /* Wrapper that holds both rows. Centered by parent flex; inside,
+       rows share a bottom baseline so UNIVERSE sits on DAZZZ's line. */
+    .home-hero__wordmark {
+      display: flex;
+      align-items: flex-end;
+    }
+    .home-hero__row {
+      display: flex;
+      align-items: flex-end;
+      line-height: 0;
+      gap: 0;
+      will-change: transform;
+    }
+    /* Layout stays static — letters huddled with 0 gaps. Stretch is
+       achieved by transforming the mask wrappers (no layout reflow). */
+    .home-hero__row--main,
+    .home-hero__row--sub {
+      gap: 0;
+    }
+    .home-hero__wordmark {
+      gap: 0;                            /* row separation is owned by GSAP translateX */
+      will-change: transform;
+      transform: translateZ(0);
+    }
+
+    /* Each letter sits inside a mask wrapper (overflow:hidden) so the
+       intro animation slides the actual SVG up from below the line.
+       The wrapper also gets translated horizontally during stretch —
+       a pure transform (no layout thrash, GPU-composited). */
+    .home-hero__letter-mask {
+      display: inline-block;
+      overflow: hidden;
+      line-height: 0;
+      vertical-align: bottom;
+      will-change: transform;
+      transform: translateZ(0);
+      backface-visibility: hidden;
+    }
+    .home-hero__letter {
+      display: block;
+      height: clamp(64px, 9.5vw, 168px);   /* DAZZZ + UNIVERSE share size */
+      width: auto;
+      /* GSAP sets the initial yPercent:110 — no CSS transform so the two
+         don't compose into a double-translation. */
+      will-change: transform;
+    }
+
+    /* — Video: natural aspect ratio (no full-bleed stretching).
+       Centered via top/left + GSAP's xPercent/yPercent + scale so we
+       don't fight CSS transform composition. */
+    .home-hero__video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 80vw;
+      max-height: 80vh;
+      height: auto;
+      aspect-ratio: 16 / 9;                /* fallback before metadata loads */
+      object-fit: contain;
+      transform-origin: center center;
+      z-index: 2;
+      pointer-events: none;
+      filter: brightness(1);
+      will-change: transform, filter;
+    }
+
+    /* — Play overlay — appears on video hover ("Play showreel"). */
+    .home-hero__play {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      pointer-events: auto;
+      opacity: 0;
+      transition: opacity 0.35s var(--ease-out);
+      will-change: opacity;
+    }
+    .home-hero__video:hover ~ .home-hero__play,
+    .home-hero__play:hover {
+      opacity: 1;
+    }
+    .home-hero__play-btn {
+      font-family: "Instrument Sans", sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: var(--ink);
+      border: 0;
+      padding: 14px 26px 14px 50px;
+      border-radius: 999px;
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+    .home-hero__play-btn::before {
+      content: '';
+      position: absolute;
+      left: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-left: 12px solid var(--cream);
+      border-top:  7px solid transparent;
+      border-bottom: 7px solid transparent;
+    }
+
+    /* Fullscreen-play state — everything else hides, video fills viewport. */
+    .home-hero[data-showreel="true"] .home-hero__logo,
+    .home-hero[data-showreel="true"] .home-hero__message,
+    .home-hero[data-showreel="true"] .home-hero__wash,
+    .home-hero[data-showreel="true"] .home-hero__play {
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+    .home-hero[data-showreel="true"] .home-hero__video {
+      width: 100vw;
+      max-height: none;
+      height: 100vh;
+      object-fit: cover;
+      aspect-ratio: auto;
+      transition: transform 0.6s var(--ease-out);
+    }
+
+    /* — Closing message — sits above everything, hidden at start. */
+    .home-hero__message {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 4;
+      opacity: 0;
+      pointer-events: none;
+      padding: 0 clamp(20px, 4vw, 64px);
+      text-align: center;
+      transform: translateY(24px);
+      will-change: transform, opacity;
+    }
+    .home-hero__message h2 {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: clamp(40px, 5.5vw, 80px);
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      margin: 0;
+      max-width: 22ch;
+    }
+    .home-hero__message em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    /* White wash overlay — used in the final phase to wash the video out. */
+    .home-hero__wash {
+      position: absolute;
+      inset: 0;
+      background: var(--cream);
+      z-index: 3;
+      opacity: 0;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    /* Hint after hero so the page has something to scroll into. */
+    .home-next {
+      min-height: 100vh;
+      background: var(--cream);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(40px, 6vw, 96px);
+    }
+    .home-next h2 {
+      font-family: "Instrument Serif", serif;
+      font-weight: 400;
+      font-size: clamp(28px, 3.5vw, 56px);
+      letter-spacing: -0.01em;
+      color: var(--ink);
+      max-width: 22ch;
+      margin: 0;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <main id="page">
+    <!-- ============================================================
+         HERO — pinned cinematic intro. Single ScrollTrigger drives the
+         whole choreography: letters assemble, video reveals between the
+         two words, expands to fullscreen, then washes to white with the
+         closing message rising in.
+         ============================================================ -->
+    <section class="home-hero" data-home-hero>
+      <div class="home-hero__viewport">
+
+        <!-- Logo: DAZZZ and UNIVERSE in one line, on a shared baseline. -->
+        <div class="home-hero__logo" data-hero-logo>
+         <div class="home-hero__wordmark">
+          <div class="home-hero__row home-hero__row--main">
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="0" src="assets/img/logo/logo-footer/1.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="1" src="assets/img/logo/logo-footer/2.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="2" src="assets/img/logo/logo-footer/3.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="3" src="assets/img/logo/logo-footer/4.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="4" src="assets/img/logo/logo-footer/5.svg" alt=""></span>
+          </div>
+          <div class="home-hero__row home-hero__row--sub">
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="0" src="assets/img/logo/logo-footer/6.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="1" src="assets/img/logo/logo-footer/7.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="2" src="assets/img/logo/logo-footer/8.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="3" src="assets/img/logo/logo-footer/9.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="4" src="assets/img/logo/logo-footer/10.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="5" src="assets/img/logo/logo-footer/11.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="6" src="assets/img/logo/logo-footer/12.svg" alt=""></span>
+            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="7" src="assets/img/logo/logo-footer/14.svg" alt=""></span>
+          </div>
+         </div>
+        </div>
+
+        <!-- Video plays itself silently. Click "Play showreel" to enter
+             fullscreen mode with sound. -->
+        <video class="home-hero__video" data-hero-video
+               src="assets/video/vca-1.mp4"
+               autoplay muted loop playsinline preload="auto"
+               aria-hidden="true"></video>
+
+        <!-- Play overlay — visible on video hover. -->
+        <div class="home-hero__play" data-hero-play>
+          <button class="home-hero__play-btn" type="button" data-hero-play-btn>Play showreel</button>
+        </div>
+
+        <!-- White wash that ramps up for the message reveal. -->
+        <div class="home-hero__wash" data-hero-wash aria-hidden="true"></div>
+
+        <!-- Closing message. -->
+        <div class="home-hero__message" data-hero-message>
+          <h2>We&nbsp;inspire brands.<br><em>Brands inspire&nbsp;us.</em></h2>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Placeholder section after the hero so the page has follow-on
+         content to scroll into without a hard cut. -->
+    <section class="home-next">
+      <h2>The case studies follow here.</h2>
+    </section>
+  </main>
+
+  <!-- GSAP — pinned hero needs ScrollTrigger + a smooth scroll source. -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.0.42/dist/lenis.min.js"></script>
+
+  <script>
+    /* ── Home hero choreography ────────────────────────────────────────────
+       Single pinned ScrollTrigger scrubs a master timeline that walks
+       the intro through six visual states. Phases land on labelled
+       timeline positions so they're easy to tweak. */
+    (() => {
+      'use strict';
+      if (!window.gsap || !window.ScrollTrigger) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      /* Lenis smooth scroll — same setup as the case-study page. */
+      let lenis = null;
+      if (window.Lenis && !reduced) {
+        lenis = new Lenis({
+          duration: 1.1,
+          easing: (t) => 1 - Math.pow(1 - t, 4),
+          smoothWheel: true,
+          smoothTouch: false,
+        });
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add((time) => lenis.raf(time * 1000));
+        gsap.ticker.lagSmoothing(0);
+      }
+
+      const hero      = document.querySelector('[data-home-hero]');
+      const logo      = document.querySelector('[data-hero-logo]');
+      const video     = document.querySelector('[data-hero-video]');
+      const wash      = document.querySelector('[data-hero-wash]');
+      const message   = document.querySelector('[data-hero-message]');
+      if (!hero || !logo || !video) return;
+
+      const mainLetters = Array.from(logo.querySelectorAll('[data-row="main"]'));
+      const subLetters  = Array.from(logo.querySelectorAll('[data-row="sub"]'));
+      const allLetters  = [...mainLetters, ...subLetters];
+
+      /* Intro — two steps:
+           A) each letter slides up from below its mask wrapper (stagger);
+           B) gaps between letters and between the two words expand so
+              the wordmark fills the viewport — letters keep their shape,
+              only the spacing grows. */
+      const wordmark = document.querySelector('.home-hero__wordmark');
+      const mainRow  = document.querySelector('.home-hero__row--main');
+      const subRow   = document.querySelector('.home-hero__row--sub');
+
+      gsap.set(allLetters, { yPercent: 110 });
+
+      gsap.set(wordmark, { scale: 1, transformOrigin: 'left center' });
+
+      const masks = Array.from(document.querySelectorAll('.home-hero__letter-mask'));
+
+      const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
+
+      // Step A — mask reveal, per-letter stagger. `force3D: true` puts each
+      // tween on its own composited layer so the slide is silky-smooth.
+      intro.to(allLetters, {
+        yPercent: 0,
+        duration: 1.5,
+        ease: 'expo.out',
+        force3D: true,
+        stagger: { each: 0.045, from: 'start', ease: 'sine.inOut' },
+      }, 0);
+
+      // Step B — letter spacing stays TIGHT inside each word; only the
+      // gap BETWEEN DAZZZ and UNIVERSE expands, sliding UNIVERSE to the
+      // right so its final "E" touches the viewport edge. Wordmark also
+      // scales 1.5× from its left edge — DAZZZ stays anchored at left.
+      intro.add(() => {
+        const padding  = 41;                       // left-edge inset
+        const scale    = 1.5;
+        // Post-scale target: last-letter right edge AT viewport right edge.
+        const targetPre = (window.innerWidth - padding) / scale;
+        // Measure actual rendered row widths (includes any letter mask
+        // padding/borders) for an exact-fit calculation.
+        const mainWidth = mainRow.getBoundingClientRect().width;
+        const subWidth  = subRow.getBoundingClientRect().width;
+        const interWordGap = Math.max(0, targetPre - mainWidth - subWidth);
+
+        // Slide the whole UNIVERSE row right by interWordGap.
+        gsap.to(subRow, {
+          x: interWordGap,
+          duration: 1.6,
+          ease: 'expo.inOut',
+          force3D: true,
+        });
+        // Scale the wordmark 1.5× from its LEFT edge.
+        gsap.to(wordmark, {
+          scale: scale,
+          duration: 1.6,
+          ease: 'expo.inOut',
+          force3D: true,
+        });
+      }, '>+0.3');
+
+      // Step C — video appears (grows from screen center) as the natural
+      // continuation of the intro, not a separate scroll-driven thing.
+      intro.to(video, {
+        scale: 1,
+        duration: 1.4,
+        ease: 'expo.inOut',
+        force3D: true,
+      }, '>+0.2');
+
+      /* Video starts at scale 0, centered (xPercent/yPercent compose
+         with the scale in GSAP's transform matrix). */
+      gsap.set(video, { xPercent: -50, yPercent: -50, scale: 0 });
+
+      /* Master scrubbed timeline. The whole hero state machine lives in
+         this timeline so the scroll directly drives every motion. */
+      const master = gsap.timeline({
+        scrollTrigger: {
+          trigger: hero,
+          start: 'top top',
+          end: '+=500%',                  /* 5 viewports of scroll inside the pin */
+          scrub: 0.6,
+          pin: true,                       /* pin .home-hero itself */
+          invalidateOnRefresh: true,
+          anticipatePin: 1,
+        },
+      });
+
+      /* Scroll-driven phases (video already revealed in intro):
+           1. Video brightens slightly.
+           2. Cream wash fades in; wordmark fades back.
+           3. Message rises into view. */
+      master.to(video,
+        { filter: 'brightness(2.2)', ease: 'power2.out', duration: 1.0 },
+      0);
+      master.to(wash,
+        { opacity: 1, ease: 'power2.inOut', duration: 0.9 },
+      0.3);
+      master.to(allLetters,
+        { opacity: 0, ease: 'power2.in', duration: 0.7 },
+      0.2);
+      master.to(message,
+        { opacity: 1, y: 0, ease: 'power3.out', duration: 1.0 },
+      0.8);
+
+      /* Video plays itself (autoplay + loop). Some browsers block
+         autoplay until first user gesture — best-effort play() here. */
+      video.play().catch(() => { /* will play on first interaction */ });
+
+      /* "Play showreel" — hover overlay; click hides everything and
+         plays the video fullscreen with sound. */
+      const playBtn = document.querySelector('[data-hero-play-btn]');
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          hero.dataset.showreel = 'true';
+          video.muted = false;
+          video.currentTime = 0;
+          video.loop = false;
+          video.play().catch(() => {});
+        });
+        // Pressing Esc during showreel exits back to the hero state.
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && hero.dataset.showreel === 'true') {
+            hero.dataset.showreel = 'false';
+            video.muted = true;
+            video.loop = true;
+            video.play().catch(() => {});
+          }
+        });
+        // Video end → exit showreel.
+        video.addEventListener('ended', () => {
+          if (hero.dataset.showreel === 'true') {
+            hero.dataset.showreel = 'false';
+            video.muted = true;
+            video.loop = true;
+            video.currentTime = 0;
+            video.play().catch(() => {});
+          }
+        });
+      }
+
+      /* Intro plays immediately (timeline isn't paused). For reduced
+         motion, jump straight to the resting state. */
+      if (reduced) {
+        intro.progress(1);
+      }
+
+      /* Refresh once everything is settled. */
+      window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
+    })();
+  </script>
+
+</body>
+</html>
