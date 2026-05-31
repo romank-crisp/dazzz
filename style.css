@@ -8,7 +8,7 @@
   --ink:     #0F0E0C;       /* warm off-black */
   --cream:   #EFEAE2;       /* warm cream — page + nav background */
   --oxblood: #a545ff;       /* violet accent (cursor + nav hover) */
-  --accent:  #0E1FD8;       /* electric blue accent (footer + brand mark) */
+  --accent:  #9AC5C4;       /* muted teal accent (footer + brand mark) */
 
   --ink-55:  rgb(15 14 12 / 0.55);
   --cream-55:rgb(255 255 255 / 0.55);
@@ -28,7 +28,7 @@
   --ff-sans:    "Instrument Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
 
   /* Body baseline (24 px target). Set on <body>, not <html>, to keep 1rem = 16px. */
-  --fs-body:     clamp(18px, 1.67vw, 24px);
+  --fs-body:     24px;                         /* fixed body baseline */
 
   /* — Type scale (two Serif steps + Sans body scale) ─────────────────────── */
   --fs-serif-display: clamp(56px, 7.91vw, 114px);  /* 114px CAPS  — large header */
@@ -36,8 +36,9 @@
 
   /* Body text (Instrument Sans) */
   --fs-text-lg: clamp(20px, 1.85vw, 28px);
-  --fs-text-md: clamp(18px, 1.67vw, 24px);    /* matches --fs-body */
+  --fs-text-md: 24px;                          /* matches --fs-body */
   --fs-text-sm: clamp(13px, 1vw,    16px);
+  --fs-small:   16px;                          /* fixed — sidebar/meta text */
 
   /* CAPS / eyebrow — fixed at 13 px globally for consistent label scale */
   --fs-caps:     13px;
@@ -53,6 +54,7 @@
   --dur-title:   1.2s;       /* hero title char stagger total */
   --dur-prose:   0.6s;       /* synopsis word stagger */
   --dur-hover:   0.4s;       /* generic hover */
+  --dur-press:   0.12s;      /* tactile micro-feedback on :active (skill: 100–150ms) */
   --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);          /* expo.out approx */
   --ease-inout:  cubic-bezier(0.65, 0, 0.35, 1);         /* power3.inOut */
 }
@@ -157,24 +159,160 @@ body {
   overflow-x: clip;
 }
 
-/* ── Global content cap — 1600px max width, centered.
-   Applies to: nav, hero, intros (credentials + about), video,
-   method, tags, related. The gallery (highlights) is intentionally
-   excluded so it keeps its full-bleed horizontal scroll. The footer
-   is excluded so the "lets dazz!" wordmark can still bleed full width. */
+/* ── Global content cap — 1800px max width, centered.
+   Applies to: hero, intros, video, method, tags, related.
+   Gallery and footer are excluded (they bleed full-viewport). */
 #heroIntro,
 .intro,
 .video-bleed,
 .method,
 .tags,
 .related {
-  max-width: 1600px;
+  max-width: 1800px;
   margin-inline: auto;
 }
 
 /* The nav stretches full viewport width — its inner content can still
-   align to the 1600px column via its grid + padding. */
+   align to the 1800px column via its grid + padding. */
 .site-nav { width: 100%; }
+
+/* ── 2-COL case-study layout ───────────────────────────────────────
+   Main scroll content (video, about, highlights, method, related)
+   flows in the wide left column; credentials sit pinned in a
+   narrow right sidebar that stays in view while the left column
+   scrolls. Below 900px the grid collapses to single column and
+   the sidebar drops to static flow. */
+.page-cols {
+  max-width: 1800px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 70% 20%;
+  gap: 10%;
+  align-items: start;
+  padding: 0 clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+}
+.page-cols__main { min-width: 0; }
+/* Uniform 96px vertical rhythm between every block in the left column. The
+   highlights block keeps its JS negative margin-bottom (to cancel the empty
+   space under the scaled card); that collapses with this 96px so the gap to
+   "Our Method" still resolves to 96px. */
+.page-cols__main > * + * { margin-top: 96px; }
+/* Sidebar taller than the viewport (tags push it long): stick to the
+   BOTTOM. It scrolls with the page until its bottom edge reaches the
+   viewport bottom, then pins there — so the tags are never clipped.
+   No max-height / internal scroll (that was cutting the tag list). */
+.page-cols__sidebar {
+  position: sticky;
+  top: 32px;          /* fallback; JS overwrites with computed value */
+  align-self: start;
+}
+
+/* Credentials variant — strips the standalone .intro chrome so the
+   table sits flush in the sidebar. */
+.intro--sidebar {
+  padding: 0;
+  max-width: none;
+  margin-inline: 0;
+  border-top: 1px solid var(--rule);
+}
+.intro--sidebar .info-table { width: 100%; gap: 0; }
+.intro--sidebar .info-row {
+  grid-template-columns: 1fr;
+  gap: 12px;            /* dt → dd: was ~14px, −20%, multiple of 4 */
+  padding: 24px 0;      /* block T/B: was ~32px, −25%, multiple of 4 */
+}
+/* First row: 30px gap from the top rule to the caption, matching the
+   "About the project" head spacing so the two columns align. */
+.intro--sidebar .info-row:first-child { padding-top: 30px; }
+.intro--sidebar .info-row dd.text {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* Inline link for credentials rows — gradient underline draws in
+   left-to-right on hover, small chevron fades in alongside.
+   Works on inline / multi-line text (Deliverables wraps across lines). */
+.info-link {
+  color: inherit;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition:
+    background-size var(--dur-hover) var(--ease-out),
+    color           var(--dur-hover) var(--ease-out);
+}
+.info-link:hover,
+.info-link:focus-visible {
+  color: var(--accent);
+  background-size: 100% 1px;
+}
+.info-link__arrow {
+  width: 0.7em;
+  height: 0.7em;
+  display: inline-block;
+  margin-left: 0.3em;
+  vertical-align: baseline;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity   var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out);
+}
+.info-link:hover .info-link__arrow,
+.info-link:focus-visible .info-link__arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Tag list — Deliverables row in the credentials sidebar.
+   Each item is its own chip; flex-wraps with 16 px horizontal gap. */
+.info-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 10px;
+}
+.info-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--ff-sans);
+  font-size: 18px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    border-color     var(--dur-hover) var(--ease-out),
+    color            var(--dur-hover) var(--ease-out);
+}
+.info-tag:hover,
+.info-tag:focus-visible {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .page-cols {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  .page-cols__sidebar {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+}
 
 img, video {
   display: block;
@@ -238,18 +376,19 @@ button {
 }
 
 /* — Body text (Instrument Sans) ───────────────────────────────────────── */
-.text-large, .text, .text-small {
+.text-large, .text, .small, .text-small {
   font-family: var(--ff-sans);
   font-weight: 400;
   color: var(--ink);
   margin: 0;
 }
 .text-large { font-size: var(--fs-text-lg); line-height: 1.4;  }
-.text       { font-size: var(--fs-text-md); line-height: 1.45; }
+.text       { font-size: var(--fs-text-md); line-height: 1.5;  }
+.small      { font-size: var(--fs-small);   line-height: 1.5;  }
 .text-small { font-size: var(--fs-text-sm); line-height: 1.5;  color: var(--ink-55); }
 
-.text-large em, .text em, .text-small em,
-.text-large i, .text i, .text-small i {
+.text-large em, .text em, .small em, .text-small em,
+.text-large i, .text i, .small i, .text-small i {
   font-family: var(--ff-serif);   /* inline italic switches to serif */
   font-style: italic;
 }
@@ -270,7 +409,8 @@ button {
 [data-theme="ink"] .mega-h1,
 [data-theme="ink"] .mega-h2,
 [data-theme="ink"] .text-large,
-[data-theme="ink"] .text {
+[data-theme="ink"] .text,
+[data-theme="ink"] .small {
   color: var(--cream);
 }
 [data-theme="ink"] .text-small { color: var(--cream-55); }
@@ -337,17 +477,21 @@ html:not([data-ready]) .split-char { opacity: 0; }
   top: 0;
   z-index: 50;
   width: 100%;
-  background: #ffffff;
+  background: #ffffff;          /* full-bleed white surface */
   display: grid;
   grid-template-columns: 1fr auto 1fr;     /* logo • links (centred) • burger */
   align-items: center;
   padding-top:    clamp(28px, 3vw, 44px);
   padding-bottom: clamp(28px, 3vw, 44px);
-  padding-left:   clamp(20px, 2.85vw, 41px);
-  padding-right:  clamp(20px, 2.85vw, 41px);
+  /* Side padding centres the content within an 1800px column while the
+     white background still spans the full viewport width. */
+  padding-left:   max(clamp(20px, 2.85vw, 41px), calc((100vw - 1800px) / 2 + clamp(20px, 2.85vw, 41px)));
+  padding-right:  max(clamp(20px, 2.85vw, 41px), calc((100vw - 1800px) / 2 + clamp(20px, 2.85vw, 41px)));
+  transform: translateY(0);
   transition:
     padding-top    0.55s var(--ease-out),
-    padding-bottom 0.55s var(--ease-out);
+    padding-bottom 0.55s var(--ease-out),
+    transform      0.45s var(--ease-out);
 }
 
 /* Compact state — set by JS once scrollY > threshold.
@@ -356,6 +500,11 @@ html:not([data-ready]) .split-char { opacity: 0; }
 .site-nav[data-scrolled="true"] {
   padding-top:    clamp(14px, 1.6vw, 22px);
   padding-bottom: clamp(14px, 1.6vw, 22px);
+}
+
+/* Hidden state — slide off-screen on scroll-down. Restored on scroll-up. */
+.site-nav[data-hidden="true"] {
+  transform: translateY(-100%);
 }
 
 /* ─── Descriptor — "Creative Studio / & Event Buro" ────────── */
@@ -718,8 +867,28 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 .site-nav__link--muted { opacity: 0.3; }
 
 /* ─── Burger button (Lucide menu ↔ x crossfade) ─────────────────────── */
-.site-nav__burger {
+/* Right-side action cluster: globe + burger sit together at the nav's end. */
+.site-nav__actions {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 14px);
+}
+.site-nav__globe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: none;
+  color: var(--ink);
+  transition: color 0.25s var(--ease-out);
+}
+.site-nav__globe:hover { color: var(--accent); }
+.site-nav__burger {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -764,9 +933,9 @@ body[data-menu-open="true"] .site-nav__burger-icon--close {
 /* When menu is open, hide the primary nav row so only logo + burger
    remain visible. visibility (no transition) avoids restart-loops
    caused by the syncNavHeight ResizeObserver. */
+/* Opacity of the individual links is animated (staggered) by GSAP in
+   runMenuOverlay; here we only kill pointer events while the menu is open. */
 body[data-menu-open="true"] .site-nav .site-nav__links {
-  opacity: 0;
-  visibility: hidden;
   pointer-events: none;
 }
 
@@ -785,6 +954,88 @@ body[data-menu-open="true"] .site-nav .site-nav__links {
 }
 
 /* ---------------------------------------------------------------------------
+   LANGUAGE BANNER — temporary top bar (new visitors / globe toggle)
+   Fixed above the nav (z-index 60). When shown, the sticky nav is pushed
+   down by the banner height so both stay visible.
+   --------------------------------------------------------------------------- */
+.lang-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--ink);
+  color: var(--cream);
+  transform: translateY(-100%);
+  transition: transform 0.45s var(--ease-out);
+  will-change: transform;
+}
+body[data-lang-banner="true"] .lang-banner { transform: translateY(0); }
+/* Push the sticky nav below the banner while it's visible. */
+body[data-lang-banner="true"] .site-nav { top: var(--lang-banner-h, 56px); }
+
+.lang-banner__inner {
+  position: relative;            /* anchor the absolutely-placed close button */
+  display: flex;
+  align-items: center;
+  justify-content: center;       /* centre the message + dropdown */
+  gap: clamp(16px, 2vw, 32px);
+  padding: 14px clamp(56px, 6vw, 80px);  /* room so centred content clears the close button */
+  max-width: 1800px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+.lang-banner__title {
+  margin: 0;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 400;
+  color: var(--cream);
+}
+.lang-banner__title strong { font-weight: 600; }
+
+.lang-banner__field {
+  display: inline-flex;
+}
+.lang-banner__select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--cream);
+  border: 1px solid rgba(239, 234, 226, 0.4);
+  border-radius: 4px;
+  padding: 8px 34px 8px 12px;
+  min-width: 220px;            /* ~2× the natural "English" width */
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  cursor: pointer;
+  /* chevron */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23EFEAE2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.lang-banner__select option { color: var(--ink); }
+
+.lang-banner__close {
+  position: absolute;
+  right: clamp(16px, 2.85vw, 44px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--cream);
+  transition: opacity 0.2s var(--ease-out);
+}
+.lang-banner__close:hover { opacity: 0.7; }
+
+/* ---------------------------------------------------------------------------
    SITE MENU — full-screen overlay
    z-index 45 sits below the sticky nav (50) so the nav bar with ✕ always
    shows above the overlay. GSAP drives yPercent for open/close.
@@ -794,12 +1045,14 @@ body[data-menu-open="true"] .site-nav .site-nav__links {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: var(--cream);
+  /* Full-bleed white surface (matches the nav bg); the inner content is
+     capped to 1800px so it lines up with the rest of the page. */
+  background: #ffffff;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   pointer-events: none;   /* GSAP + body class enable this on open */
-  will-change: transform;
+  will-change: clip-path;
 }
 body[data-menu-open="true"] .site-menu {
   pointer-events: auto;
@@ -809,14 +1062,18 @@ body[data-menu-open="true"] .site-menu {
    --nav-h is set by JS (syncNavHeight) on every resize. */
 .site-menu__inner {
   flex: 1;
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   padding:
     calc(var(--nav-h, 180px) + clamp(24px, 2.5vw, 40px))  /* top: nav + gap */
-    clamp(20px, 2.85vw, 41px)                               /* right */
+    clamp(40px, 5.7vw, 82px)                                /* right: 2× page gutter */
     clamp(40px, 4vw, 60px)                                  /* bottom */
-    clamp(20px, 2.85vw, 41px);                              /* left */
+    clamp(40px, 5.7vw, 82px);                               /* left: 2× page gutter */
   gap: clamp(40px, 5vw, 72px);
+  box-sizing: border-box;
 }
 
 /* Two-column body */
@@ -925,7 +1182,7 @@ body[data-menu-open="true"] .site-menu {
 .site-menu__submit {
   margin-top: clamp(24px, 2.5vw, 40px);
   background: var(--accent);
-  color: var(--cream);
+  color: var(--ink);
   border: 0;
   padding: clamp(14px, 1.5vw, 20px) clamp(24px, 2.5vw, 36px);
   font-family: var(--ff-sans);
@@ -1101,11 +1358,24 @@ body[data-menu-open="true"] .site-menu {
   padding: clamp(40px, 4.7vw, 68px) 0;
   box-sizing: border-box;
 }
+/* In the 2-col layout both blocks must align flush on the top rule, so the
+   section top padding is removed here (overrides the .intro shorthand above,
+   which otherwise re-adds it and pushes the two top lines 63px out of sync). */
+.intro--stacked,
+.intro--sidebar { padding-top: 0; }
 
-/* About the project — narrower body for readable line length. */
-.intro[aria-label="About the project"] .intro__body {
-  width: auto;
-  max-width: 800px;
+/* Stacked variant — caption header above, body spans full column. */
+.intro--stacked .intro__head {
+  border-top: 1px solid var(--rule);
+  padding-top: 30px;
+}
+/* Block (not inline-block) so the caption has no line-box leading above it —
+   matches the sidebar caption so both gaps below the rule are an even 30px. */
+.intro--stacked .intro__head .caps { display: block; }
+.intro--stacked .intro__body--full {
+  width: 100%;
+  max-width: none;
+  margin-top: 12px;   /* eyebrow → content: matches credentials info-row gap */
 }
 
 /* — Title row: "En Coulisse" ───── "Immersive" ──────────────────── */
@@ -1257,12 +1527,12 @@ body[data-menu-open="true"] .site-menu {
 .video-bleed {
   position: relative;
   width: 100%;
-  height: 70vh;
+  height: 80vh;
   background: var(--ink);
   overflow: hidden;
 }
-@supports (height: 70svh) {
-  .video-bleed { height: 70svh; }
+@supports (height: 80svh) {
+  .video-bleed { height: 80svh; }
 }
 .video-bleed__media {
   width: 100%;
@@ -1386,32 +1656,36 @@ body[data-menu-open="true"] .site-menu {
 
 .method {
   background: var(--cream);
-  padding-top: 10vh;           /* total gap to About/Synopsis content above */
+  padding-top: 0;              /* spacing handled by .page-cols__main rhythm */
 }
 .method--stack {
   position: relative;
   z-index: 1;                  /* stacking context above .gallery */
 }
 .method__header {
-  display: flex;
-  align-items: center;
-  padding: clamp(20px, 1.8vw, 28px) clamp(20px, 2.85vw, 41px);
+  display: block;
+  padding: 30px 0 12px;               /* no L/R padding — eyebrow flush with block edge */
+  border-top: 1px solid var(--rule);
   background: var(--cream);
   position: static;
 }
+.method__header .caps { display: block; }
 
 .method-card {
   position: sticky;
   top: 0;
   height: 100vh;
   background: var(--cream);
-  padding: clamp(48px, 5vw, 96px) clamp(20px, 2.85vw, 41px);
+  padding: 100px clamp(20px, 2.85vw, 41px) 24px;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: clamp(40px, 5vw, 90px);
-  border-top: 1px solid var(--rule);
+  gap: 96px;
+  /* border-top removed — no second rule line after the eyebrow */
   overflow: hidden;
 }
+
+/* Separator between cards — not between the "Our method" header and card 1 */
+.method-card + .method-card { border-top: 1px solid var(--rule); }
 
 /* Increasing z-index so card N+1 paints on top of card N. */
 .method-card[data-card-index="1"] { z-index: 1; }
@@ -1422,56 +1696,59 @@ body[data-menu-open="true"] .site-menu {
 .method-card[data-card-index="6"] { z-index: 6; }
 .method-card[data-card-index="7"] { z-index: 7; }
 
-/* 3-col layout: title | number | body — the number now sits in flow,
-   centred between the two text columns instead of floating as a
-   decorative background flourish. */
+/* 2-cell layout: number (left, 300px) | content wrapper (right, 1fr) */
 .method-card__head {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: clamp(40px, 5vw, 80px);
-  align-items: center;
+  grid-template-columns: 300px 1fr;
+  column-gap: 24px;
+  align-items: start;
   position: relative;
 }
-.method-card__num {
-  position: static;                          /* in-flow — was absolute */
+.method-card__content {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 64px;
+}
+.method-card__num {
+  justify-self: start;
+  align-self: start;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
   font-family: var(--ff-serif);
   font-style: italic;
-  font-size: clamp(140px, 16vw, 260px);     /* trimmed slightly so flow sits comfortably */
+  font-size: clamp(180px, 21vw, 330px);  /* 50% larger than previous 120–220px */
   line-height: 1;
   color: var(--accent);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
-  z-index: 1;                                /* in front of card surfaces */
-  overflow: hidden;
-  padding: 0.25em 0.1em;
-  margin: -0.25em -0.1em;
+  overflow: visible;           /* let wide glyph breathe — card overflow:hidden clips edges */
+  order: unset;
+  transform: translateY(-20px);
 }
 .method-card__num__inner {
   display: inline-block;
   will-change: transform;
 }
 
-/* Visual order: title (1) → number (2) → body (3) without rewriting
-   the markup of all 7 cards. The number still comes first in the DOM
-   but renders between title and body via `order`. */
 .method-card__title {
+  grid-column: 2;
+  grid-row: 1;
   position: relative;
   z-index: 1;
   margin: 0;
-  max-width: 18ch;
-  order: 1;
+  max-width: none;
+  order: unset;
 }
-.method-card__num   { order: 2; }
 .method-card__body {
+  grid-column: 2;
+  grid-row: 2;
   position: relative;
   z-index: 1;
   margin: 0;
-  max-width: 52ch;
-  order: 3;
+  max-width: none;
+  order: unset;
 }
 
 .method-card__media {
@@ -1482,7 +1759,6 @@ body[data-menu-open="true"] .site-menu {
 }
 .method-card__media--2col { grid-template-columns: 1fr 1fr; }
 .method-card__media--3col { grid-template-columns: 1fr 1.5fr 1fr; }
-.method-card__media--4col { grid-template-columns: 1fr 1fr 1fr 1fr; }
 
 .method-card__img {
   margin: 0;
@@ -1503,8 +1779,7 @@ body[data-menu-open="true"] .site-menu {
   .method-card { padding: clamp(28px, 6vw, 48px) clamp(16px, 4vw, 28px); }
   .method-card__head { grid-template-columns: 1fr; gap: clamp(20px, 4vw, 32px); }
   .method-card__media--2col,
-  .method-card__media--3col,
-  .method-card__media--4col { grid-template-columns: 1fr; }
+  .method-card__media--3col { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1522,6 +1797,12 @@ body[data-menu-open="true"] .site-menu {
   padding: 0;
   display: grid;
   gap: clamp(4rem, 7vw, 7rem);
+  /* The highlights live inside the 70% left column of .page-cols, but the
+     pinned panel must zoom to the FULL viewport (100vw × 100vh), not the
+     column. Break the section out to viewport width; JS sets margin-left to
+     offset the off-center column so the left edge lands at viewport x:0.
+     body has overflow-x: clip, so no horizontal scrollbar appears. */
+  width: 100vw;
 }
 
 /* ─── RELATED PROJECTS — pinned horizontal scroll ────────────────
@@ -1657,6 +1938,8 @@ body[data-menu-open="true"] .site-menu {
   display: flex;
   align-items: center;
   gap: clamp(20px, 2.5vw, 40px);
+  font-family: var(--ff-serif);
+  font-size: 50px;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -1899,15 +2182,37 @@ body[data-menu-open="true"] .site-menu {
 @media (max-width: 899px) { .gallery__pair-wide { transform: none; } }
 .gallery__pair img { width: 100%; height: 100%; object-fit: cover; }
 
-/* Pinned horizontal scroll. The container is 100vh, the rail is set to a
-   computed pixel width by JS so ScrollTrigger can pin-and-scrub. */
+/* Pinned horizontal scroll. The pin stays a true 100vh box (NEVER scaled) so
+   ScrollTrigger measures its real height for the pin start/end + spacer. The
+   scale/zoom is applied to the inner .gallery__stage instead — scaling the pin
+   itself corrupts ScrollTrigger's measurements (it reads the scaled box) and
+   makes the block jump at the animation start. */
 .gallery__pin {
   position: relative;
+  width: 100%;              /* = 100vw via the full-bleed .gallery */
   height: 100vh;
+  overflow: hidden;
+  margin-top: 0;             /* margins set by JS (centred-card rhythm) */
+  z-index: 5;                /* above the sticky credentials sidebar */
+  /* The pin is an invisible measuring box; its empty top/bottom can overlap
+     neighbouring blocks via the negative margins, so it must not eat clicks. */
+  pointer-events: none;
+}
+@supports (height: 100svh) { .gallery__pin { height: 100svh; } }
+
+/* The visible "card": dark panel that JS scales (transform-origin 0% 50% =
+   left edge / vertical centre) from the column-width resting size up to the
+   full viewport, then back. Lives inside the unscaled pin so its transform
+   never touches ScrollTrigger's measurements. */
+.gallery__stage {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #1d1c1a;      /* warm anthracite — matches hl-panel */
   color: var(--cream);
-  margin-top: clamp(2rem, 4vw, 4rem);
+  transform-origin: 0% 50%;
+  will-change: transform;
+  pointer-events: auto;     /* re-enable interaction on the visible card */
 }
 
 .gallery__rail {
@@ -2016,11 +2321,11 @@ body[data-menu-open="true"] .site-menu {
   font-family: var(--ff-serif);
   font-weight: 400;
   font-style: normal;
-  font-size: var(--fs-serif-display);      /* 114px display — large header */
+  font-size: 130px;
   text-transform: uppercase;
   line-height: 0.9;
   letter-spacing: -0.03em;
-  color: var(--cream);                     /* light on dark gallery */
+  color: var(--accent);                    /* accent numbers on dark gallery */
   white-space: nowrap;
 }
 
@@ -2028,10 +2333,10 @@ body[data-menu-open="true"] .site-menu {
   font-family: var(--ff-serif);
   font-style: italic;
   font-weight: 400;
-  font-size: var(--fs-serif-italic);       /* 50px italic header */
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-  color: var(--cream);
+  font-size: 130px;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--accent);
 }
 
 /* callout-label is kept only for colour; typography comes from .text */
@@ -2088,18 +2393,20 @@ body[data-menu-open="true"] .site-menu {
 .footer {
   position: relative;
   width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
   background: var(--cream);
   color: var(--ink);
   overflow: hidden;
 }
 .footer__inner {
-  padding: clamp(40px, 4.7vw, 68px) clamp(20px, 2.85vw, 41px) 0;
+  padding: clamp(40px, 4.7vw, 68px) clamp(20px, 2.85vw, 41px) 0 44px;
   box-sizing: border-box;
 }
 .footer__rule {
   width: 100%;
   height: 0;
-  border-top: 1px solid var(--accent);
+  border-top: 1px solid var(--ink);
   margin-bottom: clamp(40px, 4.5vw, 68px);
 }
 .footer__row {
@@ -2114,7 +2421,7 @@ body[data-menu-open="true"] .site-menu {
   display: flex;
   flex-direction: column;
 }
-.footer__col--lead { gap: clamp(28px, 3vw, 48px); }
+.footer__col--lead { gap: clamp(28px, 3vw, 48px); padding-left: 18px; }
 
 /* Button pair — Schedule a call (solid) + email (ghost) sit side-by-side
    with 36px spacing per spec. */
@@ -2132,14 +2439,14 @@ body[data-menu-open="true"] .site-menu {
   font-size: var(--fs-serif-italic);   /* 50px italic header */
   font-weight: 400;
   line-height: 1.05;
-  color: var(--accent);
+  color: var(--ink);
 }
 .footer__cta {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
+  background: var(--ink);
   border: none;
   color: var(--cream);
   font-family: var(--ff-sans);
@@ -2149,9 +2456,11 @@ body[data-menu-open="true"] .site-menu {
   padding: clamp(12px, 1.1vw, 18px) clamp(28px, 2.4vw, 36px);
   text-decoration: none;
   border-radius: 2px;
-  transition: opacity var(--dur-hover) var(--ease-out);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color            var(--dur-hover) var(--ease-out);
 }
-.footer__cta:hover { opacity: 0.85; }
+.footer__cta:hover { background-color: var(--accent); }
 
 /* Ghost variant — transparent background. On hover, an SVG <rect> draws the
    stroke around the button perimeter (GSAP animates stroke-dashoffset from
@@ -2159,9 +2468,13 @@ body[data-menu-open="true"] .site-menu {
 .footer__cta--ghost {
   position: relative;
   background: transparent;
+  color: var(--ink);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.footer__cta--ghost:hover {
+  background-color: transparent;   /* stop the solid-cta bg from kicking in */
   color: var(--accent);
 }
-.footer__cta--ghost:hover { opacity: 1; }
 .footer__cta-label { position: relative; z-index: 1; }
 
 .footer__cta-stroke {
@@ -2174,10 +2487,12 @@ body[data-menu-open="true"] .site-menu {
 }
 .footer__cta-stroke path {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: 1.5;
+  transition: stroke var(--dur-hover) var(--ease-out);
   /* dasharray + dashoffset are set in JS once the path is sized to the button. */
 }
+.footer__cta--ghost:hover .footer__cta-stroke path { stroke: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .footer__cta--ghost:hover .footer__cta-stroke path { stroke-dashoffset: 0 !important; }
 }
@@ -2234,9 +2549,14 @@ body[data-menu-open="true"] .site-menu {
   font-weight: 400;
   font-size: var(--fs-serif-italic);   /* 50px italic — same as every other italic header */
   line-height: 1.05;
-  color: var(--accent);
+  color: var(--ink);
   text-decoration: none;
   padding-bottom: 0.08em;               /* room for the underline pseudo */
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.footer__social-link:hover,
+.footer__social-link:focus-visible {
+  color: var(--accent);
 }
 /* Hover — animated underline scales in from the left. */
 .footer__social-link::after {
@@ -2273,21 +2593,20 @@ body[data-menu-open="true"] .site-menu {
    average width without any horizontal distortion. */
 .footer__mark {
   position: relative;
-  width: 100vw;
+  width: 100%;
   overflow: hidden;
   user-select: none;
-  /* Break out of .footer__inner's horizontal padding so the clipper
-     spans the full viewport edge-to-edge. */
-  margin-left:  calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
+  /* Stay inside .footer__inner's padded content box (no bleed) so the
+     hover expansion can never cross the page max-width. */
 }
 .footer__mark-line {
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  width: 75vw;                 /* halved from 150vw (lets dazz! at 50%) */
+  width: 75%;                  /* expands to 100% of the content box on hover */
   margin-left: 0;
-  height: var(--mark-h, 14vw); /* halved fallback from 28vw */
+  padding-left: 0;             /* already aligned to the content left edge */
+  height: var(--mark-h, 220px);
   transform-origin: left bottom;
   transition: transform 0.7s var(--ease-out);
   will-change: transform;
@@ -2301,7 +2620,6 @@ body[data-menu-open="true"] .site-menu {
   transform-origin: left bottom;
   transition: transform 0.7s var(--ease-out);
   will-change: transform;
-  filter: brightness(0) invert(1) brightness(0.25);
 }
 /* Word-gap between "lets" and "dazz!" */
 .footer__word-gap {
@@ -2322,4 +2640,470 @@ body[data-menu-open="true"] .site-menu {
     gap: clamp(28px, 6vw, 48px);
   }
   .footer__col--social { align-items: flex-start; text-align: left; }
+}
+
+
+/* ===========================================================================
+   HOME PAGE — sections
+   Hero slider · Positioning · Featured projects · Contacts
+   All within the existing token system (mega-h1, mega-h2, caps, --ink, --cream,
+   --accent, page gutter, 1800px max-width).
+   =========================================================================== */
+
+/* ── Common helpers ──────────────────────────────────────────────────────── */
+.home-section { position: relative; }
+.home-section__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(80px, 9vw, 140px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+}
+
+/* Word-stagger reveal — wrappers injected by home.js */
+.reveal-word        { display: inline-block; overflow: hidden; line-height: 1.05; vertical-align: bottom; }
+.reveal-word__inner { display: inline-block; will-change: transform; }
+
+
+/* ── 1. HERO SLIDER ─────────────────────────────────────────────────────── */
+.home-hero {
+  position: relative;
+  height: 100vh;
+  margin-top: calc(var(--nav-h, 0px) * -1);
+  background: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+@supports (height: 100svh) { .home-hero { height: 100svh; } }
+
+.home-hero__viewport { position: absolute; inset: 0; }
+
+.home-hero__slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  opacity: 0;                              /* GSAP toggles via autoAlpha */
+  visibility: hidden;
+}
+.home-hero__media {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+.home-hero__media img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.home-hero__overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(15,14,12,0.55) 0%, rgba(15,14,12,0.10) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+.home-hero__content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding:
+    0
+    clamp(20px, 2.85vw, 41px)
+    clamp(72px, 8vw, 120px)
+    clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.6vw, 28px);
+}
+.home-hero__client { color: rgba(239,234,226,0.78); }
+.home-hero__title {
+  color: var(--cream);
+  font-size: clamp(56px, 10vw, 168px);     /* same scale as the case hero */
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-transform: none;
+}
+.home-hero__title em { font-style: italic; }
+
+/* Centred play button — only on the first (showreel) slide */
+.home-hero__play {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(76px, 7vw, 108px);
+  height: clamp(76px, 7vw, 108px);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(239,234,226,0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--cream);
+  display: grid; place-items: center;
+  cursor: none;
+  z-index: 3;
+  transition: background 0.25s var(--ease-out), transform 0.35s var(--ease-out);
+}
+.home-hero__play:hover {
+  background: rgba(239,234,226,0.22);
+  transform: translate(-50%, -50%) scale(1.05);
+}
+.home-hero__play svg { margin-left: 4px; }   /* optical centre of play triangle */
+
+/* Controls + counter — bottom-right cluster */
+.home-hero__ui {
+  position: absolute;
+  bottom: clamp(28px, 3vw, 56px);
+  right:  clamp(20px, 2.85vw, 41px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2vw, 40px);
+  color: var(--cream);
+}
+.home-hero__counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(239,234,226,0.78);
+  font-feature-settings: "tnum";
+}
+.home-hero__counter-sep { opacity: 0.5; }
+.home-hero__controls { display: inline-flex; gap: 4px; }
+.home-hero__nav {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  background: none;
+  border: 1px solid rgba(239,234,226,0.3);
+  border-radius: 50%;
+  color: var(--cream);
+  cursor: none;
+  transition: background 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+.home-hero__nav:hover { background: rgba(239,234,226,0.14); border-color: rgba(239,234,226,0.6); }
+
+
+/* ── 2. POSITIONING ─────────────────────────────────────────────────────── */
+.home-positioning { background: var(--cream); }
+.home-positioning__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(80px, 9vw, 140px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(40px, 6vw, 120px);
+  align-items: start;
+}
+.home-positioning__manifesto {
+  margin: 0;
+  max-width: 14ch;
+  color: var(--ink);
+}
+.home-positioning__divisions {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 3vw, 48px);
+}
+.home-positioning__division {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: 10px;
+  padding: clamp(20px, 2vw, 32px) 0;
+  border-top: 1px solid rgba(15,14,12,0.18);
+  text-decoration: none;
+  color: var(--ink);
+  align-items: start;
+  transition: color 0.25s var(--ease-out);
+}
+.home-positioning__division:last-child { border-bottom: 1px solid rgba(15,14,12,0.18); }
+.home-positioning__division > .caps  { grid-column: 1; grid-row: 1; }
+.home-positioning__division > .text  { grid-column: 1; grid-row: 2; max-width: 36ch; }
+.home-positioning__division > .home-positioning__arrow { grid-column: 2; grid-row: 1 / span 2; align-self: center; transition: transform 0.35s var(--ease-out); }
+.home-positioning__division:hover { color: var(--accent); }
+.home-positioning__division:hover .home-positioning__arrow { transform: translateX(10px); }
+
+@media (max-width: 860px) {
+  .home-positioning__inner { grid-template-columns: 1fr; }
+  .home-positioning__manifesto { max-width: none; }
+}
+
+
+/* ── 3. FEATURED PROJECTS ──────────────────────────────────────────────── */
+.home-work { background: var(--cream); }
+.home-work__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(40px, 4vw, 60px) clamp(20px, 2.85vw, 41px) clamp(80px, 8vw, 120px);
+  box-sizing: border-box;
+}
+
+.home-work__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(20px, 2vw, 40px);
+  margin-bottom: clamp(28px, 3vw, 48px);
+}
+.home-work__head h2 { margin: 0; }
+
+.home-work__filters {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.home-work__filter {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(15,14,12,0.25);
+  background: transparent;
+  color: var(--ink);
+  cursor: none;
+  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+}
+.home-work__filter:hover { border-color: var(--ink); }
+.home-work__filter.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--cream);
+}
+
+.home-work__grid {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 3vw, 56px);
+}
+.home-work__card { position: relative; }
+.home-work__link {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: clamp(16px, 1.5vw, 24px);
+  text-decoration: none;
+  color: var(--ink);
+}
+.home-work__media {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 7 / 5;
+  overflow: hidden;
+  background: rgba(15,14,12,0.06);
+  border-radius: 4px;
+}
+.home-work__media img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  will-change: transform;
+  transition: transform 0.7s var(--ease-out);
+}
+.home-work__link:hover .home-work__media img { transform: scale(1.05); }
+.home-work__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.45s var(--ease-out);
+}
+.home-work__link:hover .home-work__meta { transform: translateX(8px); }
+.home-work__title { margin: 0; color: var(--ink); }
+
+.home-work__viewall {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(40px, 5vw, 72px);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-md);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out), gap 0.3s var(--ease-out);
+}
+.home-work__viewall:hover { color: var(--accent); gap: 16px; }
+
+@media (max-width: 860px) {
+  .home-work__grid { grid-template-columns: 1fr; }
+  .home-work__head { flex-direction: column; align-items: flex-start; }
+}
+
+
+/* ── 4. CONTACTS ───────────────────────────────────────────────────────── */
+.home-contact {
+  background: var(--ink);
+  color: var(--cream);
+}
+.home-contact__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(96px, 11vw, 160px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(56px, 6vw, 96px);
+}
+
+.home-contact__email {
+  margin: 0;
+  color: var(--cream);
+  text-transform: none;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  font-size: clamp(48px, 7vw, 128px);
+  line-height: 1;
+  transition: color 0.3s var(--ease-out);
+}
+.home-contact__email:hover { color: var(--accent); }
+
+.home-contact__people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(48px, 6vw, 120px);
+  text-align: left;
+}
+.home-contact__person {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-contact__person .caps  { color: rgba(239,234,226,0.55); }
+.home-contact__person .text  { color: var(--cream); margin: 0; }
+
+.home-contact__social {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 3vw, 56px);
+}
+.home-contact__social a {
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: var(--fs-serif-italic);
+  color: var(--cream);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+.home-contact__social a:hover { color: var(--accent); }
+
+.home-contact__addresses {
+  color: rgba(239,234,226,0.55);
+}
+
+@media (max-width: 720px) {
+  .home-contact__people { grid-template-columns: 1fr; }
+}
+
+
+/* ===========================================================================
+   HOME INTRO — pinned scroll-scrubbed opening
+   Stage 1: 5 scatter images. Stage 2: wordmark + slogan. Stage 3: word-by-word
+   zoom + fade as the user scrolls. Stage 4: one image fills the viewport.
+   =========================================================================== */
+.home-intro {
+  position: relative;
+  /* Scroll length for the scrubbed sequence — ~250 vh gives 11 words enough
+     room to zoom-and-fade at a comfortable scroll cadence. */
+  height: 250vh;
+  margin-top: calc(var(--nav-h, 0px) * -1);
+  background: var(--cream);
+  isolation: isolate;
+}
+
+/* Pin wrapper: stays glued to the viewport while the section scrolls past. */
+.home-intro__pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+@supports (height: 100svh) { .home-intro__pin { height: 100svh; } }
+
+.home-intro__stage { position: relative; width: 100%; height: 100%; }
+
+/* Scatter image — JS sets --x, --y, --size as inline custom properties.
+   All share the same 4:5 portrait aspect; size variance is constrained to
+   ±15 % around the base size (max 30 % spread). */
+.home-intro__img {
+  position: absolute;
+  left: var(--x, 50%);
+  top:  var(--y, 50%);
+  width: var(--size, 22vw);
+  max-width: 30vw;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  display: block;
+  opacity: 0;
+  border-radius: 4px;
+  transform-origin: center center;
+  will-change: opacity, transform, width, height, left, top;
+  pointer-events: none;
+}
+
+/* Centred wordmark + slogan layer. Z-indexed above the scatter so the text
+   reads cleanly on top. */
+.home-intro__center {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 clamp(20px, 2.85vw, 41px);
+  pointer-events: none;
+}
+.home-intro__eyebrow {
+  margin: 0 0 clamp(20px, 2vw, 36px);
+  opacity: 0;                    /* GSAP fades in after image scatter */
+  color: var(--ink-55);
+}
+
+.home-intro__slogan {
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: clamp(40px, 5vw, 92px);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  margin: 0;
+  max-width: 22ch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 0.25em;
+}
+.home-intro__word {
+  display: inline-block;
+  opacity: 0;                    /* fades in after eyebrow, then scrub-driven */
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 720px) {
+  .home-intro { height: 320vh; }   /* slower cadence on small viewports */
+  .home-intro__img { max-width: 44vw; }
 }

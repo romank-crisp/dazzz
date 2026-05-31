@@ -15,7 +15,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
 
-  <link rel="stylesheet" href="style.css?v=20260525-87">
+  <link rel="stylesheet" href="style.css?v=20260529-151">
 
   <script>
     // Reset scroll BEFORE first paint — disables browser auto-restore so the
@@ -25,111 +25,123 @@
   </script>
 
   <style>
-    /* ── Hero intro — full viewport height, slides under sticky nav so the
-       transparent nav reveals the dark hero behind it. */
+    /* ── Hero intro — full-bleed, SVG behind text ─────────────────────────── */
     #heroIntro {
       position: relative;
       height: 100vh;
       margin-top: calc(var(--nav-h, 0px) * -1);
-      background: #050505;
-      overflow: hidden;
+      background: var(--cream, #EFEAE2);
+      isolation: isolate;   /* creates stacking context so z-index is self-contained */
     }
-    @supports (height: 100svh) {
-      #heroIntro { height: 100svh; }
+    @supports (height: 100svh) { #heroIntro { height: 100svh; } }
+
+    /* Single-column wrapper — standard page gutter, text stays put */
+    .hi-inner {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 clamp(20px, 2.85vw, 41px);
+      box-sizing: border-box;
+      position: relative;
+      z-index: 2;      /* above SVG layer */
     }
-    .hi-stack {
+
+    /* Text column — no extra indent */
+    .hi-left {
+      display: contents;
+    }
+
+    /* SVG illustration — absolute behind text, left edge at 25% */
+    .hi-right {
       position: absolute;
-      inset: 0;
+      top: 0;
+      bottom: 0;
+      left: 25%;
+      right: 0;
+      z-index: -1;         /* negative-z within .hi-inner → renders BEHIND the
+                              normal-flow text but above the cream background */
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
+      pointer-events: none;
+      opacity: 0;
     }
-    .hi-card {
-      position: absolute;
-      height: clamp(180px, 24vh, 320px);
-      border-radius: 4px;
-      overflow: hidden;
-      box-shadow: none;
+    .hi-right svg {
+      display: block;
+      height: 72%;
+      width: auto;
+    }
+
+    /* Client label */
+    .hi-client {
+      font-family: "Instrument Sans", sans-serif;
+      font-size: clamp(12px, 0.9vw, 15px);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-55, rgba(15,14,12,0.55));
+      margin: 0 0 clamp(20px, 2.2vw, 36px);
       will-change: transform, opacity;
     }
-    /* Image drives the card width — each card is sized by its native aspect
-       ratio (max-width caps oversized assets so the layout never explodes). */
-    .hi-card img, .hi-card video {
-      width: auto; height: 100%; max-width: 60vw; display: block;
-      pointer-events: none; user-select: none;
-    }
-    .hi-overlay {
-      position: absolute; inset: 0; z-index: 8;
-      pointer-events: none; opacity: 0;
-    }
-    .hi-overlay-flat {
-      position: absolute; inset: 0;
-      background: rgba(0,0,0,.26);
-    }
-    .hi-overlay-grad {
-      position: absolute; inset: 0;
-      background: linear-gradient(to bottom, transparent 18%, rgba(0,0,0,.06) 55%, rgba(0,0,0,.8) 100%);
-    }
-    .hi-text {
-      position: absolute;
-      inset: auto var(--gutter, 41px) clamp(48px,5.2vw,76px);
-      z-index: 15; opacity: 0;
-      font-family: "Instrument Sans", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    .hi-title-row {
-      display: flex; align-items: center;
-      gap: clamp(16px,2vw,28px);
-    }
-    .hi-title-rule {
-      flex: 1; height: 0;
-      border-top: 1px solid rgba(239,234,226,.45);
-    }
-    .hi-mega {
+
+    /* Big display title */
+    .hi-title {
       font-family: "Instrument Serif", serif;
-      font-size: clamp(44px,6.2vw,96px);
-      font-weight: 400; line-height: 1.03;
-      letter-spacing: -.03em; text-transform: uppercase;
-      color: #EFEAE2; margin: 0; white-space: nowrap;
+      font-size: clamp(68px, 9.5vw, 152px);
+      font-weight: 400;
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: var(--ink, #0F0E0C);
+      margin: 0 0 clamp(24px, 2.5vw, 44px);
+      display: flex;
+      flex-direction: row;
+      gap: 0.22em;
+      overflow: hidden;         /* single clip container for the whole title */
     }
-    .hi-mega em { font-style: italic; }
-    .hi-sw { display: inline-block; will-change: transform, opacity; }
+
+    /* Each word clips up inside the shared overflow:hidden title row */
+    .hi-clip {
+      display: block;
+    }
+    .hi-clip > span {
+      display: block;
+      will-change: transform;
+    }
+
+    /* Italic subtitle */
+    .hi-sub {
+      font-family: "Instrument Serif", serif;
+      font-style: italic;
+      font-size: clamp(20px, 1.9vw, 30px);
+      line-height: 1.3;
+      color: var(--ink, #0F0E0C);
+      margin: 0;
+      will-change: transform, opacity;
+    }
+
+    /* Grain */
     .hi-grain {
       position: absolute; inset: 0; z-index: 20;
-      pointer-events: none; opacity: .08;
+      pointer-events: none; opacity: .05;
       mix-blend-mode: soft-light;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
       background-size: 200px;
     }
-    /* ── Nav theming & state ────────────────────────────────────────────
-       Two independent body attributes drive the nav:
 
-         data-nav-theme    "light" (default) | "dark"
-                           Set by main.js's probe-based detector — samples
-                           the element directly under the nav and walks up
-                           to the nearest [data-theme]. Controls colors.
-
-         data-hero-active  "true" only while the entrance animation plays.
-                           Forces the nav into the expanded state, even if
-                           the user is mid-scroll. Cleared in afterHero().
-
-       Nav background is transparent in two cases: when the theme is dark
-       (so the dark section shows through) or when the nav is compact
-       (the page color is fine to show through small sliver of nav).
-    */
-    /* Nav is now always white — no transparency over dark sections. */
-
-    /* Force nav expanded during the entrance animation — overrides any
-       compact state that might have been set by initial scroll restore. */
+    /* Force nav expanded during hero entrance */
     body[data-hero-active="true"] .site-nav__links {
       opacity: 1 !important;
       transform: none !important;
       visibility: visible !important;
       pointer-events: auto !important;
     }
+
     @media (max-width: 860px) {
-      .hi-mega { white-space: normal; }
-      .hi-title-rule { display: none; }
+      .hi-inner { grid-template-columns: 1fr; }
+      .hi-right { display: none; }
+      .hi-title { font-size: clamp(52px, 14vw, 96px); }
     }
 
     /* ── Highlights — opening title panel (dark / anthracite theme) ──────
@@ -137,7 +149,7 @@
     .gallery__panel--hl {
       background: #1d1c1a;           /* warm anthracite — not pure black */
       align-items: stretch;
-      justify-content: space-between;
+      justify-content: center;       /* title centered vertically */
       flex-direction: column;
       padding: clamp(48px, 5vw, 80px) clamp(40px, 6vw, 96px);
       width: clamp(40vw, 47vw, 50vw);
@@ -154,14 +166,14 @@
       display: flex;
       align-items: center;
       gap: clamp(40px, 5vw, 80px);
-      flex: 1 1 auto;
+      flex: 0 0 auto;
     }
     /* Layout-only overrides — typography comes from .mega-h1. */
     .gallery__panel--hl .hl-title {
       flex: 0 0 auto;
       white-space: nowrap;
       margin: 0;
-      color: var(--cream);           /* cream on dark background */
+      color: var(--accent);          /* accent title on dark background */
     }
     .gallery__panel--hl .hl-rule {
       flex: 1 1 0;
@@ -186,7 +198,38 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 </head>
-<body data-theme="white" data-hero-active="true" data-nav-theme="dark">
+<body data-theme="white" data-hero-active="true" data-nav-theme="light">
+
+  <!-- ── Language banner ───────────────────────────────────────────────────
+       Temporary top bar shown automatically on a visitor's first visit
+       (localStorage-gated) and re-openable via the nav globe icon.        -->
+  <aside class="lang-banner" data-lang-banner aria-hidden="true">
+    <div class="lang-banner__inner">
+      <p class="lang-banner__title">Your language is <strong data-lang-current>English</strong>. Select another language</p>
+      <label class="lang-banner__field">
+        <span class="visually-hidden">Select language</span>
+        <select class="lang-banner__select" data-lang-select>
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="it">Italiano</option>
+          <option value="es">Español</option>
+          <option value="nl">Nederlands</option>
+          <option value="ar">عربي</option>
+          <option value="kk">Қазақ</option>
+          <option value="pt">Português</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <button class="lang-banner__close" type="button" data-lang-banner-close aria-label="Dismiss language banner">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
 
   <!-- ============================================================
        SITE NAV
@@ -217,20 +260,32 @@
       <a class="site-nav__link" href="#">Contact Us</a>
     </nav>
 
-    <!-- Burger toggle (Lucide menu / x icons, crossfaded on open) -->
-    <button class="site-nav__burger" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">
-      <span class="site-nav__burger-icons" aria-hidden="true">
-        <svg class="site-nav__burger-icon site-nav__burger-icon--open" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" x2="20" y1="12" y2="12"/>
-          <line x1="4" x2="20" y1="6" y2="6"/>
-          <line x1="4" x2="20" y1="18" y2="18"/>
+    <!-- Right-side actions: language globe + burger -->
+    <div class="site-nav__actions">
+      <!-- Globe toggle — re-opens the language banner -->
+      <button class="site-nav__globe" type="button" data-lang-toggle aria-label="Choose language">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+          <path d="M2 12h20"/>
         </svg>
-        <svg class="site-nav__burger-icon site-nav__burger-icon--close" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 6 6 18"/>
-          <path d="m6 6 12 12"/>
-        </svg>
-      </span>
-    </button>
+      </button>
+
+      <!-- Burger toggle (Lucide menu / x icons, crossfaded on open) -->
+      <button class="site-nav__burger" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">
+        <span class="site-nav__burger-icons" aria-hidden="true">
+          <svg class="site-nav__burger-icon site-nav__burger-icon--open" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="6" y2="6"/>
+            <line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+          <svg class="site-nav__burger-icon site-nav__burger-icon--close" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </span>
+      </button>
+    </div>
   </header>
 
   <!-- ── Full-screen menu overlay ──────────────────────────────────────────
@@ -298,60 +353,48 @@
 
     <!-- ── Hero intro — full-height section, scrolls away after animation
          data-theme="ink" tells the nav-theme probe this is a dark section. -->
-    <div id="heroIntro" aria-hidden="true" data-theme="ink" data-hero-type="about">
-      <div class="hi-overlay" id="hiOverlay">
-        <div class="hi-overlay-flat"></div>
-        <div class="hi-overlay-grad"></div>
-      </div>
-      <div class="hi-text" id="hiText">
-        <div class="hi-title-row">
-          <h2 class="hi-mega" id="hiT1">En Coulisse</h2>
-          <span class="hi-title-rule" aria-hidden="true"></span>
-          <p class="hi-mega" id="hiT2"><em>Immersive</em></p>
+    <div id="heroIntro" data-theme="white" data-hero-type="about">
+      <div class="hi-inner">
+        <!-- Left: text, bottom-aligned -->
+        <div class="hi-left">
+          <p class="hi-client" id="hiClient">Van Cleef &amp; Arpels</p>
+          <h1 class="hi-title">
+            <span class="hi-clip"><span id="hiTW1">El</span></span>
+            <span class="hi-clip"><span id="hiTW2">Coulisse</span></span>
+          </h1>
+          <p class="hi-sub" id="hiSub">Immersive Experience<br>and Bespoke Event Concept</p>
         </div>
-        <p class="hi-mega" id="hiT3">unique experience and bespoke concept</p>
+        <!-- Right: dark panel, SVG injected by JS -->
+        <div class="hi-right" id="hiIllustration"></div>
       </div>
       <div class="hi-grain" aria-hidden="true"></div>
     </div>
 
     <!-- ============================================================
-         CREDENTIALS — project data table
-         Caps label (left) + 50 vw table (right). Table cols 20 / 80.
-         Sits as the 2nd block on the page, immediately after the hero.
+         2-COL LAYOUT — all case-study content in left column,
+         credentials pinned in the right sidebar.
          ============================================================ -->
-    <section class="intro" aria-label="Credentials">
-      <div class="intro__row">
-        <div class="intro__col intro__col--left">
-          <span class="caps">Credentials</span>
-        </div>
-        <div class="intro__col intro__col--right">
-          <dl class="info-table">
-            <div class="info-row">
-              <dt class="caps">Client</dt>
-              <dd class="text"><a class="info-client-link" href="https://www.vancleefarpels.com" target="_blank" rel="noopener"><span class="info-client-word"><span class="info-client-word__inner"><span class="info-client-word__row">Van Cleef &amp; Arpels</span><span class="info-client-word__row info-client-word__row--alt" aria-hidden="true"><span class="info-client-word__icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span><span>Van Cleef &amp; Arpels</span></span></span></span></a></dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Division</dt>
-              <dd class="text">Creative studio, Event bureau</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Format</dt>
-              <dd class="text">Gala dinner, High jewellery defile, Ballet-opera</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Location</dt>
-              <dd class="text">Pashkov House, Moscow</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Year</dt>
-              <dd class="text">2021</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Deliverables</dt>
-              <dd class="text">Creative guidelines, Key visual, Print materials, Creative direction, Graphic design, Scenography, Visual narrative, Luxury event, Luxury dinner, Cultural experience, Art direction, Art, Culture, Setup design, Gala dinner, Defile, HJ defile, Stage design, Performance, Ballet, Opera, Light design, Sound design</dd>
-            </div>
-          </dl>
-        </div>
+    <div class="page-cols">
+    <div class="page-cols__main">
+
+    <!-- ============================================================
+         VIDEO BLEED — full-viewport showreel
+         data-theme="ink" tells the nav-theme probe this is a dark
+         section so the menu colours flip while it's under the nav.
+         ============================================================ -->
+    <!-- ============================================================
+         INTRO — "About the project"
+         Caps label (left) + narrative paragraphs (right, 70 vw).
+         ============================================================ -->
+    <section class="intro intro--stacked" aria-label="About the project">
+      <div class="intro__head">
+        <span class="caps">About the project</span>
+      </div>
+      <div class="intro__body intro__body--full">
+        <p class="text">
+          For the 245<sup>th</sup> season of the Bolshoi Theater, <em>Van Cleef &amp; Arpels</em> presented the premiere of the ballet-opera Zephyr and Flora, or Metamorphoses.
+        </p>
+        <p class="text">In 1817, the ballet Zephyr and Flora was staged at the Pashkov House, and 204 years later it was rethought and performed on the stage of the Pashkov House by the famous soloists of the Bolshoi Theater.</p>
       </div>
     </section>
 
@@ -368,23 +411,15 @@
     </section>
 
     <!-- ============================================================
-         INTRO — "About the project"
-         Caps label (left) + narrative paragraphs (right, 70 vw).
+         INTRO — "Deliverable"
+         Same layout as About; holds the production-scope paragraph.
          ============================================================ -->
-    <section class="intro" aria-label="About the project">
-      <div class="intro__row">
-        <div class="intro__col intro__col--left">
-          <span class="caps">About the project</span>
-        </div>
-        <div class="intro__col intro__col--right">
-          <div class="intro__body">
-            <p class="text-large">
-              For the 245<sup>th</sup> season of the Bolshoi Theater, <em>Van Cleef &amp; Arpels</em> presented the premiere of the ballet-opera Zephyr and Flora, or Metamorphoses.
-            </p>
-            <p class="text-large">In 1817, the ballet Zephyr and Flora was staged at the Pashkov House, and 204 years later it was rethought and performed on the stage of the Pashkov House by the famous soloists of the Bolshoi Theater.</p>
-            <p class="text-large">Our Event Bureau team ensured the full-scale organization and seamless execution of the evening: from staging original ballet and opera performances to managing the 360° gala dinner production.</p>
-          </div>
-        </div>
+    <section class="intro intro--stacked" aria-label="Deliverable">
+      <div class="intro__head">
+        <span class="caps">Deliverable</span>
+      </div>
+      <div class="intro__body intro__body--full">
+        <p class="text">Our Event Bureau team ensured the full-scale organization and seamless execution of the evening: from staging original ballet and opera performances to managing the 360° gala dinner production.</p>
       </div>
     </section>
 
@@ -396,6 +431,7 @@
     <section class="gallery" aria-label="Highlights" data-theme="ink">
 
       <div class="gallery__pin" data-pin>
+        <div class="gallery__stage">
         <div class="gallery__rail">
 
           <!-- Opening title panel — dark, large serif HIGHLIGHTS -->
@@ -405,7 +441,6 @@
               <h3 class="mega-h1 hl-title">Highlights</h3>
               <span class="hl-rule" aria-hidden="true"></span>
             </div>
-            <p class="text">A 360° production&nbsp;— ballet, opera, scenography, and high jewellery brought into a single evening for the 245th season of the Bolshoi Theatre.</p>
           </div>
 
           <!-- 01 — gala interior, chandeliers, hall in candlelight -->
@@ -509,6 +544,7 @@
           </div>
 
         </div>
+        </div>
       </div>
     </section>
 
@@ -528,8 +564,10 @@
       <article class="method-card" data-card-index="1">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">1</span>
-          <h3 class="method-card__title mega-h2">Concept&nbsp;— Defining the Framework</h3>
-          <p class="method-card__body text">We developed the creative concept from the ground up, establishing the intellectual and aesthetic foundation of the project.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">Concept&nbsp;— Defining the Framework</h3>
+            <p class="method-card__body text">We developed the creative concept from the ground up, establishing the intellectual and aesthetic foundation of the project.</p>
+          </div>
         </div>
         <div class="method-card__media method-card__media--2col">
           <figure class="method-card__img">
@@ -546,8 +584,10 @@
       <article class="method-card" data-card-index="2">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">2</span>
-          <h3 class="method-card__title mega-h2">Reading the Space&nbsp;— Constraint as a Driver</h3>
-          <p class="method-card__body text">The venue became both a starting point and a challenge: a space with strict rules and limitations, yet filled with inspiration and grandeur. This required a precise and respectful approach, where constraints shaped the creative direction.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">Reading the Space&nbsp;— Constraint as a Driver</h3>
+            <p class="method-card__body text">The venue became both a starting point and a challenge: a space with strict rules and limitations, yet filled with inspiration and grandeur. This required a precise and respectful approach, where constraints shaped the creative direction.</p>
+          </div>
         </div>
         <div class="method-card__media method-card__media--2col">
           <figure class="method-card__img">
@@ -564,8 +604,10 @@
       <article class="method-card" data-card-index="3">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">3</span>
-          <h3 class="method-card__title mega-h2">Scenography&nbsp;— Architecture as a Guide</h3>
-          <p class="method-card__body text">The purity of colour, the natural light of the atrium, and the clarity of architectural lines led to an intentionally ascetic scenography — a white canvas designed for speakers and broadcast.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">Scenography&nbsp;— Architecture as a Guide</h3>
+            <p class="method-card__body text">The purity of colour, the natural light of the atrium, and the clarity of architectural lines led to an intentionally ascetic scenography — a white canvas designed for speakers and broadcast.</p>
+          </div>
         </div>
         <div class="method-card__media method-card__media--3col">
           <figure class="method-card__img">
@@ -586,10 +628,12 @@
       <article class="method-card" data-card-index="4">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">4</span>
-          <h3 class="method-card__title mega-h2">System Thinking&nbsp;— Designing for Dual Reality</h3>
-          <p class="method-card__body text">We created a full scenographic system for both live and online formats, anticipating how the space would function simultaneously on camera and in physical presence.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">System Thinking&nbsp;— Designing for Dual Reality</h3>
+            <p class="method-card__body text">We created a full scenographic system for both live and online formats, anticipating how the space would function simultaneously on camera and in physical presence.</p>
+          </div>
         </div>
-        <div class="method-card__media method-card__media--4col">
+        <div class="method-card__media method-card__media--3col">
           <figure class="method-card__img">
             <img src="assets/img/cases/vca-bolshoi/vca-7.png"
                  alt="Wide view of the staged environment" loading="lazy" decoding="async">
@@ -602,18 +646,16 @@
             <img src="assets/img/cases/vca-bolshoi/vca-11.png"
                  alt="Models on a runway under projected baroque visuals" loading="lazy" decoding="async">
           </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-5.png"
-                 alt="Ballet rehearsal backstage" loading="lazy" decoding="async">
-          </figure>
         </div>
       </article>
 
       <article class="method-card" data-card-index="5">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">5</span>
-          <h3 class="method-card__title mega-h2">Dramaturgy&nbsp;— Structuring Time and Attention</h3>
-          <p class="method-card__body text">We built the dialogue as a precise narrative arc, sustaining audience engagement throughout a five-hour broadcast.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">Dramaturgy&nbsp;— Structuring Time and Attention</h3>
+            <p class="method-card__body text">We built the dialogue as a precise narrative arc, sustaining audience engagement throughout a five-hour broadcast.</p>
+          </div>
         </div>
         <div class="method-card__media method-card__media--2col">
           <figure class="method-card__img">
@@ -630,8 +672,10 @@
       <article class="method-card" data-card-index="6">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">6</span>
-          <h3 class="method-card__title mega-h2">Visual Unity&nbsp;— One Language Across All Media</h3>
-          <p class="method-card__body text">All digital content — from openers to speaker streams — was conceived as a single aesthetic manifesto, ensuring a seamless dialogue between online and offline participants.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">Visual Unity&nbsp;— One Language Across All Media</h3>
+            <p class="method-card__body text">All digital content — from openers to speaker streams — was conceived as a single aesthetic manifesto, ensuring a seamless dialogue between online and offline participants.</p>
+          </div>
         </div>
         <div class="method-card__media method-card__media--3col">
           <figure class="method-card__img">
@@ -652,8 +696,10 @@
       <article class="method-card" data-card-index="7">
         <div class="method-card__head">
           <span class="method-card__num" aria-hidden="true">7</span>
-          <h3 class="method-card__title mega-h2">Experience Design&nbsp;— The Audience Journey</h3>
-          <p class="method-card__body text">The entire audience journey was constructed through our proprietary Method, where each moment is intentionally designed and conceptually grounded.</p>
+          <div class="method-card__content">
+            <h3 class="method-card__title mega-h2">Experience Design&nbsp;— The Audience Journey</h3>
+            <p class="method-card__body text">The entire audience journey was constructed through our proprietary Method, where each moment is intentionally designed and conceptually grounded.</p>
+          </div>
         </div>
         <div class="method-card__media method-card__media--3col">
           <figure class="method-card__img">
@@ -724,6 +770,63 @@
 
     <!-- credits       → Pass 4 -->
     <!-- "D" mark      → Pass 4 -->
+
+    </div><!-- /.page-cols__main -->
+
+    <aside class="page-cols__sidebar" aria-label="Project credentials">
+      <section class="intro intro--sidebar" aria-label="Credentials">
+        <dl class="info-table">
+          <div class="info-row">
+            <dt class="caps">Client / Year</dt>
+            <dd class="text"><a class="info-link" href="https://www.vancleefarpels.com" target="_blank" rel="noopener">Van Cleef &amp; Arpels</a> / <a class="info-link" href="#">2021</a></dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Division</dt>
+            <dd class="text"><a class="info-link" href="#">Creative studio</a>, <a class="info-link" href="#">Event bureau</a></dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Format</dt>
+            <dd class="text"><a class="info-link" href="#">Gala dinner</a>, <a class="info-link" href="#">High jewellery defile</a>, <a class="info-link" href="#">Ballet-opera</a></dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Location</dt>
+            <dd class="text">Pashkov House, Moscow</dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Deliverables</dt>
+            <dd>
+              <ul class="info-tags">
+                <li><a class="info-tag" href="#">Creative guidelines</a></li>
+                <li><a class="info-tag" href="#">Key visual</a></li>
+                <li><a class="info-tag" href="#">Print materials</a></li>
+                <li><a class="info-tag" href="#">Creative direction</a></li>
+                <li><a class="info-tag" href="#">Graphic design</a></li>
+                <li><a class="info-tag" href="#">Scenography</a></li>
+                <li><a class="info-tag" href="#">Visual narrative</a></li>
+                <li><a class="info-tag" href="#">Luxury event</a></li>
+                <li><a class="info-tag" href="#">Luxury dinner</a></li>
+                <li><a class="info-tag" href="#">Cultural experience</a></li>
+                <li><a class="info-tag" href="#">Art direction</a></li>
+                <li><a class="info-tag" href="#">Art</a></li>
+                <li><a class="info-tag" href="#">Culture</a></li>
+                <li><a class="info-tag" href="#">Setup design</a></li>
+                <li><a class="info-tag" href="#">Gala dinner</a></li>
+                <li><a class="info-tag" href="#">Defile</a></li>
+                <li><a class="info-tag" href="#">HJ defile</a></li>
+                <li><a class="info-tag" href="#">Stage design</a></li>
+                <li><a class="info-tag" href="#">Performance</a></li>
+                <li><a class="info-tag" href="#">Ballet</a></li>
+                <li><a class="info-tag" href="#">Opera</a></li>
+                <li><a class="info-tag" href="#">Light design</a></li>
+                <li><a class="info-tag" href="#">Sound design</a></li>
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+
+    </div><!-- /.page-cols -->
   </main>
 
   <!-- ============================================================
@@ -789,6 +892,6 @@
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 
   <!-- main.js is a classic script: deterministic order after CDN scripts above. -->
-  <script src="main.js?v=20260525-75"></script>
+  <script src="main.js?v=20260529-98"></script>
 </body>
 </html>

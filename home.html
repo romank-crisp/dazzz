@@ -3,490 +3,446 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DAZZZ Universe — Creative Studio &amp; Event Buro</title>
-  <meta name="description" content="DAZZZ Universe — a creative studio and event buro inspiring brands.">
+  <title>DAZZZ — Creative Studio and Event Bureau</title>
+  <meta name="description" content="Creative studio and event bureau. Identity, art direction, and immersive experiences for brands that refuse to blend in.">
 
   <link rel="icon" type="image/png" href="assets/img/fav.png">
+  <link rel="apple-touch-icon" href="assets/img/fav.png">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap">
 
-  <link rel="stylesheet" href="style.css?v=20260508-60">
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
+
+  <link rel="stylesheet" href="style.css?v=20260529-150">
+
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
+  </script>
 
   <style>
-    /* ── Home hero — pinned cinematic intro ────────────────────────────────
-       Section is one viewport tall; ScrollTrigger's pin spacer adds the
-       extra scroll distance (declared in JS as `end: '+=500%'`). */
-    .home-hero {
-      position: relative;
-      height: 100vh;
-      background: var(--cream);
-    }
-    .home-hero__viewport {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      width: 100%;
-      overflow: hidden;
-      background: var(--cream);
-    }
-
-    /* — Horizontal logo: DAZZZ aligned to the LEFT edge of the canvas;
-       UNIVERSE follows on the same baseline. */
-    .home-hero__logo {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      padding-left: clamp(20px, 2.85vw, 41px);
-      z-index: 3;
-      pointer-events: none;
-    }
-    /* Wrapper that holds both rows. Centered by parent flex; inside,
-       rows share a bottom baseline so UNIVERSE sits on DAZZZ's line. */
-    .home-hero__wordmark {
-      display: flex;
-      align-items: flex-end;
-    }
-    .home-hero__row {
-      display: flex;
-      align-items: flex-end;
-      line-height: 0;
-      gap: 0;
-      will-change: transform;
-    }
-    /* Layout stays static — letters huddled with 0 gaps. Stretch is
-       achieved by transforming the mask wrappers (no layout reflow). */
-    .home-hero__row--main,
-    .home-hero__row--sub {
-      gap: 0;
-    }
-    .home-hero__wordmark {
-      gap: 0;                            /* row separation is owned by GSAP translateX */
-      will-change: transform;
-      transform: translateZ(0);
-    }
-
-    /* Each letter sits inside a mask wrapper (overflow:hidden) so the
-       intro animation slides the actual SVG up from below the line.
-       The wrapper also gets translated horizontally during stretch —
-       a pure transform (no layout thrash, GPU-composited). */
-    .home-hero__letter-mask {
-      display: inline-block;
-      overflow: hidden;
-      line-height: 0;
-      vertical-align: bottom;
-      will-change: transform;
-      transform: translateZ(0);
-      backface-visibility: hidden;
-    }
-    .home-hero__letter {
-      display: block;
-      height: clamp(64px, 9.5vw, 168px);   /* DAZZZ + UNIVERSE share size */
-      width: auto;
-      /* GSAP sets the initial yPercent:110 — no CSS transform so the two
-         don't compose into a double-translation. */
-      will-change: transform;
-    }
-
-    /* — Video: natural aspect ratio (no full-bleed stretching).
-       Centered via top/left + GSAP's xPercent/yPercent + scale so we
-       don't fight CSS transform composition. */
-    .home-hero__video {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 80vw;
-      max-height: 80vh;
-      height: auto;
-      aspect-ratio: 16 / 9;                /* fallback before metadata loads */
-      object-fit: contain;
-      transform-origin: center center;
-      z-index: 2;
-      pointer-events: none;
-      filter: brightness(1);
-      will-change: transform, filter;
-    }
-
-    /* — Play overlay — appears on video hover ("Play showreel"). */
-    .home-hero__play {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      z-index: 5;
-      pointer-events: auto;
-      opacity: 0;
-      transition: opacity 0.35s var(--ease-out);
-      will-change: opacity;
-    }
-    .home-hero__video:hover ~ .home-hero__play,
-    .home-hero__play:hover {
-      opacity: 1;
-    }
-    .home-hero__play-btn {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: 13px;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--cream);
-      background: var(--ink);
-      border: 0;
-      padding: 14px 26px 14px 50px;
-      border-radius: 999px;
-      cursor: pointer;
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-    }
-    .home-hero__play-btn::before {
-      content: '';
-      position: absolute;
-      left: 24px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 0;
-      height: 0;
-      border-left: 12px solid var(--cream);
-      border-top:  7px solid transparent;
-      border-bottom: 7px solid transparent;
-    }
-
-    /* Fullscreen-play state — everything else hides, video fills viewport. */
-    .home-hero[data-showreel="true"] .home-hero__logo,
-    .home-hero[data-showreel="true"] .home-hero__message,
-    .home-hero[data-showreel="true"] .home-hero__wash,
-    .home-hero[data-showreel="true"] .home-hero__play {
-      opacity: 0 !important;
-      pointer-events: none;
-    }
-    .home-hero[data-showreel="true"] .home-hero__video {
-      width: 100vw;
-      max-height: none;
-      height: 100vh;
-      object-fit: cover;
-      aspect-ratio: auto;
-      transition: transform 0.6s var(--ease-out);
-    }
-
-    /* — Closing message — sits above everything, hidden at start. */
-    .home-hero__message {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 4;
-      opacity: 0;
-      pointer-events: none;
-      padding: 0 clamp(20px, 4vw, 64px);
-      text-align: center;
-      transform: translateY(24px);
-      will-change: transform, opacity;
-    }
-    .home-hero__message h2 {
-      font-family: "Instrument Serif", serif;
-      font-weight: 400;
-      font-size: clamp(40px, 5.5vw, 80px);
-      line-height: 1.1;
-      letter-spacing: -0.01em;
-      color: var(--ink);
-      margin: 0;
-      max-width: 22ch;
-    }
-    .home-hero__message em {
-      font-style: italic;
-      color: var(--accent);
-    }
-
-    /* White wash overlay — used in the final phase to wash the video out. */
-    .home-hero__wash {
-      position: absolute;
-      inset: 0;
-      background: var(--cream);
-      z-index: 3;
-      opacity: 0;
-      pointer-events: none;
-      will-change: opacity;
-    }
-
-    /* Hint after hero so the page has something to scroll into. */
-    .home-next {
-      min-height: 100vh;
-      background: var(--cream);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: clamp(40px, 6vw, 96px);
-    }
-    .home-next h2 {
-      font-family: "Instrument Serif", serif;
-      font-weight: 400;
-      font-size: clamp(28px, 3.5vw, 56px);
-      letter-spacing: -0.01em;
-      color: var(--ink);
-      max-width: 22ch;
-      margin: 0;
-      text-align: center;
+    body[data-hero-active="true"] .site-nav__links {
+      opacity: 1 !important; transform: none !important;
+      visibility: visible !important; pointer-events: auto !important;
     }
   </style>
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
 </head>
-<body>
+<body data-theme="white" data-hero-active="false" data-nav-theme="light">
+
+  <!-- ── Language banner (re-used) ────────────────────────────────────── -->
+  <aside class="lang-banner" data-lang-banner aria-hidden="true">
+    <div class="lang-banner__inner">
+      <p class="lang-banner__title">Your language is <strong data-lang-current>English</strong>. Select another language</p>
+      <label class="lang-banner__field">
+        <span class="visually-hidden">Select language</span>
+        <select class="lang-banner__select" data-lang-select>
+          <option value="en">English</option><option value="ru">Русский</option>
+          <option value="de">Deutsch</option><option value="fr">Français</option>
+          <option value="it">Italiano</option><option value="es">Español</option>
+          <option value="nl">Nederlands</option><option value="ar">عربي</option>
+          <option value="kk">Қазақ</option><option value="pt">Português</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <button class="lang-banner__close" type="button" data-lang-banner-close aria-label="Dismiss language banner">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Nav (re-used) ────────────────────────────────────────────────── -->
+  <header class="site-nav">
+    <a class="site-nav__logo" href="home.html" aria-label="DAZZZ — Home">
+      <span class="site-nav__wordmark logo-mark" aria-hidden="true">
+        <span class="logo-mark__row logo-mark__row--main">
+          <img class="logo-mark__letter" style="--i:0" src="assets/img/logo/logo-footer/1.svg" alt="">
+          <img class="logo-mark__letter" style="--i:1" src="assets/img/logo/logo-footer/2.svg" alt="">
+          <img class="logo-mark__letter" style="--i:2" src="assets/img/logo/logo-footer/3.svg" alt="">
+          <img class="logo-mark__letter" style="--i:3" src="assets/img/logo/logo-footer/4.svg" alt="">
+          <img class="logo-mark__letter" style="--i:4" src="assets/img/logo/logo-footer/5.svg" alt="">
+        </span>
+      </span>
+      <span class="visually-hidden">DAZZZ</span>
+    </a>
+
+    <nav class="site-nav__links" aria-label="Primary">
+      <a class="site-nav__link" href="#">About</a>
+      <a class="site-nav__link" href="#">Projects</a>
+      <a class="site-nav__link" href="#">Clients</a>
+      <a class="site-nav__link" href="#">Awards &amp; Press</a>
+      <a class="site-nav__link" href="#">Contact Us</a>
+    </nav>
+
+    <div class="site-nav__actions">
+      <button class="site-nav__globe" type="button" data-lang-toggle aria-label="Choose language">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+        </svg>
+      </button>
+      <button class="site-nav__burger" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">
+        <span class="site-nav__burger-icons" aria-hidden="true">
+          <svg class="site-nav__burger-icon site-nav__burger-icon--open" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+          <svg class="site-nav__burger-icon site-nav__burger-icon--close" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Menu overlay (re-used) ───────────────────────────────────────── -->
+  <div class="site-menu" data-menu aria-hidden="true">
+    <div class="site-menu__inner">
+      <div class="site-menu__body">
+        <div class="site-menu__col site-menu__col--lead">
+          <p class="site-menu__heading site-menu__reveal" data-reveal="heading">Let's dazzz!</p>
+          <div class="site-menu__addresses">
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Dubai</span>
+              <span class="site-menu__addr">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+            </div>
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Kazakhstan</span>
+              <span class="site-menu__addr">Almaty, Medeu District, Abay Ave, 23</span>
+            </div>
+          </div>
+          <a class="site-menu__whatsapp site-menu__reveal" data-reveal="lead" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+        <div class="site-menu__col site-menu__col--form">
+          <form class="site-menu__form" novalidate>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="text"  name="name"    placeholder="Your name"               autocomplete="name"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="email" name="email"   placeholder="Business email…"         autocomplete="email"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="tel"   name="phone"   placeholder="Phone"                   autocomplete="tel"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="text"  name="message" placeholder="Few words about the project…"></div>
+            <button class="site-menu__submit site-menu__reveal" data-reveal="submit" type="submit">Schedule a call</button>
+          </form>
+        </div>
+      </div>
+      <nav class="site-menu__social" aria-label="Social links">
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Instagram</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Linked In</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Vimeo</a></span>
+      </nav>
+    </div>
+  </div>
+
 
   <main id="page">
-    <!-- ============================================================
-         HERO — pinned cinematic intro. Single ScrollTrigger drives the
-         whole choreography: letters assemble, video reveals between the
-         two words, expands to fullscreen, then washes to white with the
-         closing message rising in.
-         ============================================================ -->
-    <section class="home-hero" data-home-hero>
-      <div class="home-hero__viewport">
 
-        <!-- Logo: DAZZZ and UNIVERSE in one line, on a shared baseline. -->
-        <div class="home-hero__logo" data-hero-logo>
-         <div class="home-hero__wordmark">
-          <div class="home-hero__row home-hero__row--main">
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="0" src="assets/img/logo/logo-footer/1.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="1" src="assets/img/logo/logo-footer/2.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="2" src="assets/img/logo/logo-footer/3.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="3" src="assets/img/logo/logo-footer/4.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="main" data-i="4" src="assets/img/logo/logo-footer/5.svg" alt=""></span>
+    <!-- ── 0. HERO INTRO ───────────────────────────────────────────────────
+         Stage 1 (load):  5 portrait images scatter at random positions,
+                          same aspect, ±15 % size variance (≤ 30 vw wide).
+         Stage 2 (load):  wordmark + slogan fade in once images settle.
+         Stage 3 (scroll): scroll-scrubbed sequence — slogan zooms in word by
+                          word and each word fades out as the next zooms in.
+         Stage 4 (end):   one image expands to fill the viewport and the
+                          slider underneath takes over.
+         JS: runHomeIntro() in home.js                                     -->
+    <section class="home-intro" data-home-intro aria-label="Studio intro">
+      <div class="home-intro__pin">
+        <div class="home-intro__stage">
+          <!-- 5 scatter images (positions + sizes injected by JS). -->
+          <img class="home-intro__img" data-intro-img src="https://images.unsplash.com/photo-1503095396549-807759245b35?w=900&h=1200&fit=crop&q=80&auto=format" alt="">
+          <img class="home-intro__img" data-intro-img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=900&h=1200&fit=crop&q=80&auto=format" alt="">
+          <img class="home-intro__img" data-intro-img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900&h=1200&fit=crop&q=80&auto=format" alt="">
+          <img class="home-intro__img" data-intro-img src="https://images.unsplash.com/photo-1518972559570-7cc1309f3229?w=900&h=1200&fit=crop&q=80&auto=format" alt="">
+          <img class="home-intro__img" data-intro-img src="https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=900&h=1200&fit=crop&q=80&auto=format" alt="">
+
+          <!-- Centred wordmark + slogan -->
+          <div class="home-intro__center">
+            <p class="home-intro__eyebrow caps">DAZZZ</p>
+            <h1 class="home-intro__slogan" aria-label="We build moments that stay with people. Two studios, one obsession.">
+              <span class="home-intro__word">We</span>
+              <span class="home-intro__word">build</span>
+              <span class="home-intro__word">moments</span>
+              <span class="home-intro__word">that</span>
+              <span class="home-intro__word">stay</span>
+              <span class="home-intro__word">with</span>
+              <span class="home-intro__word">people.</span>
+              <span class="home-intro__word">Two</span>
+              <span class="home-intro__word">studios,</span>
+              <span class="home-intro__word">one</span>
+              <span class="home-intro__word">obsession.</span>
+            </h1>
           </div>
-          <div class="home-hero__row home-hero__row--sub">
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="0" src="assets/img/logo/logo-footer/6.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="1" src="assets/img/logo/logo-footer/7.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="2" src="assets/img/logo/logo-footer/8.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="3" src="assets/img/logo/logo-footer/9.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="4" src="assets/img/logo/logo-footer/10.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="5" src="assets/img/logo/logo-footer/11.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="6" src="assets/img/logo/logo-footer/12.svg" alt=""></span>
-            <span class="home-hero__letter-mask"><img class="home-hero__letter" data-row="sub" data-i="7" src="assets/img/logo/logo-footer/14.svg" alt=""></span>
-          </div>
-         </div>
         </div>
-
-        <!-- Video plays itself silently. Click "Play showreel" to enter
-             fullscreen mode with sound. -->
-        <video class="home-hero__video" data-hero-video
-               src="assets/video/vca-1.mp4"
-               autoplay muted loop playsinline preload="auto"
-               aria-hidden="true"></video>
-
-        <!-- Play overlay — visible on video hover. -->
-        <div class="home-hero__play" data-hero-play>
-          <button class="home-hero__play-btn" type="button" data-hero-play-btn>Play showreel</button>
-        </div>
-
-        <!-- White wash that ramps up for the message reveal. -->
-        <div class="home-hero__wash" data-hero-wash aria-hidden="true"></div>
-
-        <!-- Closing message. -->
-        <div class="home-hero__message" data-hero-message>
-          <h2>We&nbsp;inspire brands.<br><em>Brands inspire&nbsp;us.</em></h2>
-        </div>
-
       </div>
     </section>
 
-    <!-- Placeholder section after the hero so the page has follow-on
-         content to scroll into without a hard cut. -->
-    <section class="home-next">
-      <h2>The case studies follow here.</h2>
+
+    <!-- ── 1. HERO SLIDER ──────────────────────────────────────────────── -->
+    <section class="home-hero" data-home-hero aria-roledescription="carousel" aria-label="Featured work">
+      <div class="home-hero__viewport">
+
+        <article class="home-hero__slide" data-slide aria-label="1 of 4">
+          <div class="home-hero__media">
+            <img src="https://images.unsplash.com/photo-1503095396549-807759245b35?w=2000&h=1200&fit=crop&q=80&auto=format" alt="Theatre stage — Showreel">
+          </div>
+          <div class="home-hero__overlay" aria-hidden="true"></div>
+          <div class="home-hero__content">
+            <span class="caps home-hero__client">Showreel · 2024</span>
+            <h2 class="home-hero__title mega-h1">Year in <em>frame</em></h2>
+          </div>
+          <button class="home-hero__play" type="button" aria-label="Play showreel">
+            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </button>
+        </article>
+
+        <article class="home-hero__slide" data-slide aria-label="2 of 4">
+          <div class="home-hero__media">
+            <img src="https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=2000&h=1200&fit=crop&q=80&auto=format" alt="High jewellery close-up">
+          </div>
+          <div class="home-hero__overlay" aria-hidden="true"></div>
+          <div class="home-hero__content">
+            <span class="caps home-hero__client">Van Cleef &amp; Arpels</span>
+            <h2 class="home-hero__title mega-h1">En <em>Coulisse</em></h2>
+          </div>
+        </article>
+
+        <article class="home-hero__slide" data-slide aria-label="3 of 4">
+          <div class="home-hero__media">
+            <img src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=2000&h=1200&fit=crop&q=80&auto=format" alt="Gala dinner with candlelight">
+          </div>
+          <div class="home-hero__overlay" aria-hidden="true"></div>
+          <div class="home-hero__content">
+            <span class="caps home-hero__client">Cartier</span>
+            <h2 class="home-hero__title mega-h1">Bestiaire <em>gala</em></h2>
+          </div>
+        </article>
+
+        <article class="home-hero__slide" data-slide aria-label="4 of 4">
+          <div class="home-hero__media">
+            <img src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=2000&h=1200&fit=crop&q=80&auto=format" alt="Ballet on stage">
+          </div>
+          <div class="home-hero__overlay" aria-hidden="true"></div>
+          <div class="home-hero__content">
+            <span class="caps home-hero__client">Bolshoi Theatre</span>
+            <h2 class="home-hero__title mega-h1">Zephyr &amp; <em>Flora</em></h2>
+          </div>
+        </article>
+
+      </div>
+
+      <div class="home-hero__ui">
+        <div class="home-hero__counter caps">
+          <span data-slide-current>01</span>
+          <span class="home-hero__counter-sep">/</span>
+          <span data-slide-total>04</span>
+        </div>
+        <div class="home-hero__controls">
+          <button class="home-hero__nav" type="button" data-prev aria-label="Previous slide">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+            </svg>
+          </button>
+          <button class="home-hero__nav" type="button" data-next aria-label="Next slide">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+        </div>
+      </div>
     </section>
+
+
+    <!-- ── 2. POSITIONING ──────────────────────────────────────────────── -->
+    <section class="home-positioning" aria-labelledby="home-positioning-h">
+      <div class="home-positioning__inner">
+        <div class="home-positioning__lead">
+          <h2 class="mega-h2 home-positioning__manifesto" id="home-positioning-h" data-reveal-words>
+            We build moments that stay with people. Two studios, one obsession.
+          </h2>
+        </div>
+
+        <div class="home-positioning__divisions">
+          <a class="home-positioning__division" href="#" data-reveal-fade data-project-card>
+            <span class="caps">Creative Studio</span>
+            <p class="text">Identity, art direction and visual systems for brands ready to stop blending in.</p>
+            <span class="home-positioning__arrow" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </span>
+          </a>
+
+          <a class="home-positioning__division" href="#" data-reveal-fade data-project-card>
+            <span class="caps">Event Bureau</span>
+            <p class="text">Immersive experiences — from intimate dinners to season-defining premieres.</p>
+            <span class="home-positioning__arrow" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+              </svg>
+            </span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ── 3. FEATURED PROJECTS ────────────────────────────────────────── -->
+    <section class="home-work" aria-labelledby="home-work-h">
+      <div class="home-work__inner">
+        <header class="home-work__head">
+          <h2 class="caps" id="home-work-h">Selected projects</h2>
+          <ul class="home-work__filters" role="tablist" aria-label="Filter projects">
+            <li><button class="home-work__filter is-active" type="button" role="tab" aria-selected="true">All</button></li>
+            <li><button class="home-work__filter"           type="button" role="tab" aria-selected="false">Events</button></li>
+            <li><button class="home-work__filter"           type="button" role="tab" aria-selected="false">Creative</button></li>
+            <li><button class="home-work__filter"           type="button" role="tab" aria-selected="false">Culture</button></li>
+          </ul>
+        </header>
+
+        <ul class="home-work__grid">
+          <li class="home-work__card">
+            <a class="home-work__link" href="index.html" data-project-card>
+              <figure class="home-work__media">
+                <img src="https://images.unsplash.com/photo-1547036967-23d11aacaee0?w=1400&h=1000&fit=crop&q=80&auto=format" alt="Van Cleef &amp; Arpels — En Coulisse">
+              </figure>
+              <div class="home-work__meta">
+                <span class="caps">Van Cleef &amp; Arpels</span>
+                <h3 class="mega-h2 home-work__title">En Coulisse</h3>
+              </div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media">
+                <img src="https://images.unsplash.com/photo-1518972559570-7cc1309f3229?w=1400&h=1000&fit=crop&q=80&auto=format" alt="Bolshoi Theatre — Zephyr &amp; Flora">
+              </figure>
+              <div class="home-work__meta">
+                <span class="caps">Bolshoi Theatre</span>
+                <h3 class="mega-h2 home-work__title">Zephyr &amp; Flora</h3>
+              </div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media">
+                <img src="https://images.unsplash.com/photo-1532712938310-34cb3982ef74?w=1400&h=1000&fit=crop&q=80&auto=format" alt="Royal Opera House — Crystal Night">
+              </figure>
+              <div class="home-work__meta">
+                <span class="caps">Royal Opera House</span>
+                <h3 class="mega-h2 home-work__title">Crystal Night</h3>
+              </div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media">
+                <img src="https://images.unsplash.com/photo-1610375461246-83df859d849d?w=1400&h=1000&fit=crop&q=80&auto=format" alt="Cartier — Bestiaire Gala">
+              </figure>
+              <div class="home-work__meta">
+                <span class="caps">Cartier</span>
+                <h3 class="mega-h2 home-work__title">Bestiaire Gala</h3>
+              </div>
+            </a>
+          </li>
+        </ul>
+
+        <a class="home-work__viewall" href="#" data-project-card>
+          <span>View all projects</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+
+
+    <!-- ── 4. CONTACTS ─────────────────────────────────────────────────── -->
+    <section class="home-contact" data-theme="ink" aria-labelledby="home-contact-h">
+      <div class="home-contact__inner">
+        <span class="visually-hidden" id="home-contact-h">Contact us</span>
+
+        <a class="home-contact__email mega-h1" href="mailto:hello@dazzz.com" data-reveal-words data-project-card>
+          hello@dazzz.com
+        </a>
+
+        <div class="home-contact__people">
+          <div class="home-contact__person" data-reveal-fade>
+            <span class="caps">Europe</span>
+            <p class="text">Anna Volkova<br>+49 30 1234 5678</p>
+          </div>
+          <div class="home-contact__person" data-reveal-fade>
+            <span class="caps">UAE</span>
+            <p class="text">Karim Saade<br>+971 4 123 4567</p>
+          </div>
+        </div>
+
+        <ul class="home-contact__social" data-reveal-fade>
+          <li><a href="#">Instagram</a></li>
+          <li><a href="#">Vimeo</a></li>
+          <li><a href="#">LinkedIn</a></li>
+        </ul>
+
+        <p class="home-contact__addresses caps" data-reveal-fade>
+          Berlin · Dubai · Almaty
+        </p>
+      </div>
+    </section>
+
   </main>
 
-  <!-- GSAP — pinned hero needs ScrollTrigger + a smooth scroll source. -->
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.0.42/dist/lenis.min.js"></script>
 
-  <script>
-    /* ── Home hero choreography ────────────────────────────────────────────
-       Single pinned ScrollTrigger scrubs a master timeline that walks
-       the intro through six visual states. Phases land on labelled
-       timeline positions so they're easy to tweak. */
-    (() => {
-      'use strict';
-      if (!window.gsap || !window.ScrollTrigger) return;
-      gsap.registerPlugin(ScrollTrigger);
+  <!-- ── Footer (re-used) ─────────────────────────────────────────────── -->
+  <footer class="footer" aria-label="Site footer">
+    <div class="footer__inner">
+      <div class="footer__rule" aria-hidden="true"></div>
+      <div class="footer__row">
+        <div class="footer__col footer__col--lead">
+          <p class="footer__tagline">Brands inspire&nbsp;us,<br>we inspire&nbsp;brands</p>
+          <div class="footer__buttons">
+            <a class="footer__cta" href="#">Schedule a call</a>
+            <a class="footer__cta footer__cta--ghost" href="mailto:welcome@dazzzuniverse.com" data-ghost-cta>
+              <span class="footer__cta-label">welcome@dazzzuniverse.com</span>
+              <svg class="footer__cta-stroke" aria-hidden="true"><path></path></svg>
+            </a>
+          </div>
+        </div>
+        <address class="footer__col footer__col--addresses">
+          <div class="footer__address" data-city-reveal>
+            <span class="footer__city"><span class="footer__city-inner">DUBAI</span></span>
+            <span class="footer__addr-line">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+          </div>
+          <div class="footer__address" data-city-reveal>
+            <span class="footer__city"><span class="footer__city-inner">KAZAKHSTAN</span></span>
+            <span class="footer__addr-line">Almaty, Medeu District, Abay Ave, 23</span>
+          </div>
+        </address>
+        <ul class="footer__col footer__col--social">
+          <li><a class="footer__social-link" href="#">Instagram</a></li>
+          <li><a class="footer__social-link" href="#">Linked In</a></li>
+          <li><a class="footer__social-link" href="#">Vimeo</a></li>
+        </ul>
+      </div>
+      <div class="footer__mark" data-footer-mark aria-hidden="true"></div>
+    </div>
+  </footer>
 
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  <!-- GSAP + plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 
-      /* Lenis smooth scroll — same setup as the case-study page. */
-      let lenis = null;
-      if (window.Lenis && !reduced) {
-        lenis = new Lenis({
-          duration: 1.1,
-          easing: (t) => 1 - Math.pow(1 - t, 4),
-          smoothWheel: true,
-          smoothTouch: false,
-        });
-        lenis.on('scroll', ScrollTrigger.update);
-        gsap.ticker.add((time) => lenis.raf(time * 1000));
-        gsap.ticker.lagSmoothing(0);
-      }
-
-      const hero      = document.querySelector('[data-home-hero]');
-      const logo      = document.querySelector('[data-hero-logo]');
-      const video     = document.querySelector('[data-hero-video]');
-      const wash      = document.querySelector('[data-hero-wash]');
-      const message   = document.querySelector('[data-hero-message]');
-      if (!hero || !logo || !video) return;
-
-      const mainLetters = Array.from(logo.querySelectorAll('[data-row="main"]'));
-      const subLetters  = Array.from(logo.querySelectorAll('[data-row="sub"]'));
-      const allLetters  = [...mainLetters, ...subLetters];
-
-      /* Intro — two steps:
-           A) each letter slides up from below its mask wrapper (stagger);
-           B) gaps between letters and between the two words expand so
-              the wordmark fills the viewport — letters keep their shape,
-              only the spacing grows. */
-      const wordmark = document.querySelector('.home-hero__wordmark');
-      const mainRow  = document.querySelector('.home-hero__row--main');
-      const subRow   = document.querySelector('.home-hero__row--sub');
-
-      gsap.set(allLetters, { yPercent: 110 });
-
-      gsap.set(wordmark, { scale: 1, transformOrigin: 'left center' });
-
-      const masks = Array.from(document.querySelectorAll('.home-hero__letter-mask'));
-
-      const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
-
-      // Step A — mask reveal, per-letter stagger. `force3D: true` puts each
-      // tween on its own composited layer so the slide is silky-smooth.
-      intro.to(allLetters, {
-        yPercent: 0,
-        duration: 1.5,
-        ease: 'expo.out',
-        force3D: true,
-        stagger: { each: 0.045, from: 'start', ease: 'sine.inOut' },
-      }, 0);
-
-      // Step B — letter spacing stays TIGHT inside each word; only the
-      // gap BETWEEN DAZZZ and UNIVERSE expands, sliding UNIVERSE to the
-      // right so its final "E" touches the viewport edge. Wordmark also
-      // scales 1.5× from its left edge — DAZZZ stays anchored at left.
-      intro.add(() => {
-        const padding  = 41;                       // left-edge inset
-        const scale    = 1.5;
-        // Post-scale target: last-letter right edge AT viewport right edge.
-        const targetPre = (window.innerWidth - padding) / scale;
-        // Measure actual rendered row widths (includes any letter mask
-        // padding/borders) for an exact-fit calculation.
-        const mainWidth = mainRow.getBoundingClientRect().width;
-        const subWidth  = subRow.getBoundingClientRect().width;
-        const interWordGap = Math.max(0, targetPre - mainWidth - subWidth);
-
-        // Slide the whole UNIVERSE row right by interWordGap.
-        gsap.to(subRow, {
-          x: interWordGap,
-          duration: 1.6,
-          ease: 'expo.inOut',
-          force3D: true,
-        });
-        // Scale the wordmark 1.5× from its LEFT edge.
-        gsap.to(wordmark, {
-          scale: scale,
-          duration: 1.6,
-          ease: 'expo.inOut',
-          force3D: true,
-        });
-      }, '>+0.3');
-
-      // Step C — video appears (grows from screen center) as the natural
-      // continuation of the intro, not a separate scroll-driven thing.
-      intro.to(video, {
-        scale: 1,
-        duration: 1.4,
-        ease: 'expo.inOut',
-        force3D: true,
-      }, '>+0.2');
-
-      /* Video starts at scale 0, centered (xPercent/yPercent compose
-         with the scale in GSAP's transform matrix). */
-      gsap.set(video, { xPercent: -50, yPercent: -50, scale: 0 });
-
-      /* Master scrubbed timeline. The whole hero state machine lives in
-         this timeline so the scroll directly drives every motion. */
-      const master = gsap.timeline({
-        scrollTrigger: {
-          trigger: hero,
-          start: 'top top',
-          end: '+=500%',                  /* 5 viewports of scroll inside the pin */
-          scrub: 0.6,
-          pin: true,                       /* pin .home-hero itself */
-          invalidateOnRefresh: true,
-          anticipatePin: 1,
-        },
-      });
-
-      /* Scroll-driven phases (video already revealed in intro):
-           1. Video brightens slightly.
-           2. Cream wash fades in; wordmark fades back.
-           3. Message rises into view. */
-      master.to(video,
-        { filter: 'brightness(2.2)', ease: 'power2.out', duration: 1.0 },
-      0);
-      master.to(wash,
-        { opacity: 1, ease: 'power2.inOut', duration: 0.9 },
-      0.3);
-      master.to(allLetters,
-        { opacity: 0, ease: 'power2.in', duration: 0.7 },
-      0.2);
-      master.to(message,
-        { opacity: 1, y: 0, ease: 'power3.out', duration: 1.0 },
-      0.8);
-
-      /* Video plays itself (autoplay + loop). Some browsers block
-         autoplay until first user gesture — best-effort play() here. */
-      video.play().catch(() => { /* will play on first interaction */ });
-
-      /* "Play showreel" — hover overlay; click hides everything and
-         plays the video fullscreen with sound. */
-      const playBtn = document.querySelector('[data-hero-play-btn]');
-      if (playBtn) {
-        playBtn.addEventListener('click', () => {
-          hero.dataset.showreel = 'true';
-          video.muted = false;
-          video.currentTime = 0;
-          video.loop = false;
-          video.play().catch(() => {});
-        });
-        // Pressing Esc during showreel exits back to the hero state.
-        document.addEventListener('keydown', (e) => {
-          if (e.key === 'Escape' && hero.dataset.showreel === 'true') {
-            hero.dataset.showreel = 'false';
-            video.muted = true;
-            video.loop = true;
-            video.play().catch(() => {});
-          }
-        });
-        // Video end → exit showreel.
-        video.addEventListener('ended', () => {
-          if (hero.dataset.showreel === 'true') {
-            hero.dataset.showreel = 'false';
-            video.muted = true;
-            video.loop = true;
-            video.currentTime = 0;
-            video.play().catch(() => {});
-          }
-        });
-      }
-
-      /* Intro plays immediately (timeline isn't paused). For reduced
-         motion, jump straight to the resting state. */
-      if (reduced) {
-        intro.progress(1);
-      }
-
-      /* Refresh once everything is settled. */
-      window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true });
-    })();
-  </script>
-
+  <!-- Shared site behaviour (nav, menu, lang banner, footer mark) -->
+  <script src="main.js?v=20260529-140"></script>
+  <!-- Home-only behaviour (hero slider, project hover, scroll reveals) -->
+  <script src="home.js?v=1"></script>
 </body>
 </html>

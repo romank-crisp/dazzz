@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GSAP Timeline Debugger — generic demo</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0e0f12; color: #e6e8ee;
+                 font-family: system-ui, sans-serif; }
+    .layout { display: grid; grid-template-rows: 1fr 46vh; height: 100vh; }
+
+    /* Stage — the elements the timeline animates (this IS the live preview). */
+    .stage { position: relative; background:
+      radial-gradient(circle at 30% 20%, #1d2230, #0e0f12 70%); overflow: hidden; }
+    .box { position: absolute; border-radius: 10px; display: grid; place-items: center;
+           font-weight: 700; color: #0e0f12; will-change: transform, opacity; }
+    #a { left: 8%;  top: 30%; width: 90px; height: 90px; background: #4cc9ff; }
+    #b { left: 8%;  top: 55%; width: 90px; height: 90px; background: #5ad07c; }
+    #c { left: 8%;  top: 12%; width: 90px; height: 90px; background: #ffb066; }
+    .dot { position: absolute; bottom: 12%; width: 26px; height: 26px; border-radius: 50%;
+           background: #ff6aa9; opacity: 0; }
+    .dock { border-top: 1px solid #23262d; min-height: 0; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <div class="stage">
+      <div class="box" id="a">A</div>
+      <div class="box" id="b">B</div>
+      <div class="box" id="c">C</div>
+      <div class="dot" style="left:30%"></div>
+      <div class="dot" style="left:42%"></div>
+      <div class="dot" style="left:54%"></div>
+      <div class="dot" style="left:66%"></div>
+    </div>
+    <div class="dock" id="dock"></div>
+  </div>
+
+  <script type="module">
+    import gsap from 'https://cdn.jsdelivr.net/npm/gsap@3.13.0/+esm';
+    import { mount } from './gsap-timeline-debugger.js';
+
+    // Build any timeline — the tool inspects whatever you give it.
+    const tl = gsap.timeline({ paused: true })
+      .to('#a', { x: 360, rotation: 90, duration: 0.7, ease: 'power3.out' })
+      .to('#b', { x: 520, duration: 0.6, ease: 'back.out(1.6)' }, '-=0.35')
+      .to('#c', { x: 440, y: 120, duration: 0.5, ease: 'expo.out' }, '-=0.4')
+      .to('.dot', { opacity: 1, y: -40, stagger: 0.12, duration: 0.5, ease: 'expo.out' }, '-=0.2');
+
+    const el = mount(document.getElementById('dock'), { gsap, timeline: tl });
+    el.addEventListener('tween-edit', (e) => console.log('edited tween', e.detail));
+    el.addEventListener('seek', (e) => console.log('seek', e.detail.time));
+
+    setTimeout(() => tl.play(), 300);
+  </script>
+</body>
+</html>

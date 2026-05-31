@@ -143,7 +143,7 @@
     }
     .sw[data-color="ink"]        .sw__block { background: #0F0E0C; }
     .sw[data-color="cream"]      .sw__block { background: #EFEAE2; }
-    .sw[data-color="accent"]     .sw__block { background: #0E1FD8; }
+    .sw[data-color="accent"]     .sw__block { background: #9AC5C4; }
     .sw[data-color="anthracite"] .sw__block { background: #1d1c1a; }
     .sw[data-color="violet"]     .sw__block { background: #a545ff; }
     .sw[data-color="ink-55"]     .sw__block { background: rgb(15 14 12 / 0.55); }
@@ -305,7 +305,10 @@
             <div class="spec__meta"><span class="spec__name">.text-large</span><span class="spec__desc">Large prose. Inline <em>em</em> switches to serif italic.</span><span class="spec__token">clamp(20px, 1.85vw, 28px)</span></div>
           </div>
           <div class="spec"><div class="spec__preview"><p class="text">In 1817, the ballet Zephyr and Flora was staged at the Pashkov House, and 204 years later it was rethought and performed on the same stage. <em>Van Cleef &amp; Arpels</em> presented the premiere.</p></div>
-            <div class="spec__meta"><span class="spec__name">.text</span><span class="spec__desc">Default body — 24 px target. Site baseline.</span><span class="spec__token">clamp(18px, 1.67vw, 24px)</span></div>
+            <div class="spec__meta"><span class="spec__name">.text</span><span class="spec__desc">Default body — site baseline.</span><span class="spec__token">24px · line-height 1.5 (36px)</span></div>
+          </div>
+          <div class="spec"><div class="spec__preview"><p class="small">Stage in the round · opening tableau · 2021. Used in sidebar credentials and dense metadata blocks.</p></div>
+            <div class="spec__meta"><span class="spec__name">.small</span><span class="spec__desc">Fixed-size sidebar / meta text — sits between .text and .text-small.</span><span class="spec__token">16px · line-height 1.5</span></div>
           </div>
           <div class="spec"><div class="spec__preview"><p class="text-small">Stage in the round · opening tableau · 2021</p></div>
             <div class="spec__meta"><span class="spec__name">.text-small</span><span class="spec__desc">Captions, credits, metadata. Renders at ink/55.</span><span class="spec__token">clamp(13px, 1vw, 16px)</span></div>
@@ -324,7 +327,8 @@
               <tr><td>--fs-serif-display</td><td>clamp(56px, 7.91vw, 114px)</td><td>56</td><td>114</td><td>.mega-h1 — large CAPS header. The single large header size for the entire site.</td></tr>
               <tr><td>--fs-serif-italic</td><td>clamp(28px, 3.5vw, 50px)</td><td>28</td><td>50</td><td>.mega-h2 — italic header. The single italic header size — method cards, related titles, callouts, footer tagline.</td></tr>
               <tr><td>--fs-text-lg</td><td>clamp(20px, 1.85vw, 28px)</td><td>20</td><td>28</td><td>.text-large — about / intro body copy.</td></tr>
-              <tr><td>--fs-text-md</td><td>clamp(18px, 1.67vw, 24px)</td><td>18</td><td>24</td><td>.text — site body baseline (credentials, services lists).</td></tr>
+              <tr><td>--fs-text-md</td><td>24px</td><td>—</td><td>—</td><td>.text — site body baseline. 24px / 36px (line-height 1.5).</td></tr>
+              <tr><td>--fs-small</td><td>16px</td><td>—</td><td>—</td><td>.small — fixed-size sidebar / meta text.</td></tr>
               <tr><td>--fs-text-sm</td><td>clamp(13px, 1vw, 16px)</td><td>13</td><td>16</td><td>.text-small — captions, figcaptions, metadata.</td></tr>
               <tr><td>--fs-caps</td><td>13px</td><td>—</td><td>—</td><td>.caps — fixed size, all-caps label with 0.16em tracking.</td></tr>
             </tbody>
@@ -345,7 +349,7 @@
             </div>
             <div class="sw" data-color="accent">
               <div class="sw__block"></div>
-              <div><p class="sw__name">Accent</p><p class="sw__val">--accent · #0E1FD8</p><p class="sw__use">Electric blue — nav links, footer mark, method card numbers, cursor dot.</p></div>
+              <div><p class="sw__name">Accent</p><p class="sw__val">--accent · #9AC5C4</p><p class="sw__use">Muted teal — nav links, footer mark, method card numbers, cursor dot.</p></div>
             </div>
             <div class="sw" data-color="anthracite">
               <div class="sw__block"></div>

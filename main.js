@@ -324,6 +324,16 @@
       nav.dataset.scrolled = (next === 'compact') ? 'true' : 'false';
     };
 
+    // Hide / show — driven by scroll direction past THRESHOLD.
+    // Scrolling up past UP_DELTA reveals AND expands the nav (logo returns
+    // immediately); scrolling down hides + compacts it.
+    const setHidden = (hide) => {
+      const isHidden = nav.dataset.hidden === 'true';
+      if (hide === isHidden) return;
+      if (hide) nav.dataset.hidden = 'true';
+      else      nav.removeAttribute('data-hidden');
+    };
+
     const setState = (next) => {
       // Already at desired state → cancel any pending opposite flip.
       if (next === state) {
@@ -382,24 +392,31 @@
       const dy = scrollY - lastY;
       lastY = scrollY;
 
-      // Hero entrance: always expanded, no compact transitions.
+      // Hero entrance: always expanded + visible, no compact transitions.
       if (document.body.dataset.heroActive === 'true') {
         setState('expanded');
+        setHidden(false);
         upAccum = 0;
       } else if (scrollY < THRESHOLD) {
-        // At top: forced expanded.
+        // At top: forced expanded + visible.
         setState('expanded');
+        setHidden(false);
         upAccum = 0;
       } else if (Math.abs(dy) < NOISE_PX) {
         // Sub-pixel bounce / momentum tail — ignore for state, not for theme.
       } else if (dy > 0) {
-        // Scrolling DOWN past threshold → compact, reset up-accumulator.
+        // Scrolling DOWN past threshold → compact + hide.
         upAccum = 0;
         setState('compact');
+        setHidden(true);
       } else {
-        // Scrolling UP → accumulate. Past UP_DELTA, expand.
+        // Scrolling UP → accumulate. Past UP_DELTA, reveal AND expand so the
+        // logo comes back immediately (not only once the top is reached).
         upAccum += -dy;
-        if (upAccum >= UP_DELTA) setState('expanded');
+        if (upAccum >= UP_DELTA) {
+          setState('expanded');
+          setHidden(false);
+        }
       }
 
       probeTheme();
@@ -590,219 +607,138 @@
     });
   }
 
-  /* ── 3b. About-page hero — two-image WebGL reveal ───────────────────────
+  /* ── 3b. About-page hero — split panel text + SVG illustration ──────────
      Sequence:
-       1. WebGL canvas (full-bleed) loads IMG1 at progress=0.
-          clip-path: inset(100% 0 0 0) → inset(0% 0 0 0) over 1.4 s  ← bottom-to-top curtain
-       2. WebGL progress 0→1 (liquid morph IMG1→IMG2) over 1.4 s
-       3. Overlay fades in mid-morph, text words stagger in (same as main hero)
-       4. Hold 0.8 s then resolve (scroll unlocks).
+       0. Fetch SVG inline so individual paths can be animated.
+       1. Client label fades up                       (t=0.2)
+       2. "El" title word clips up from overflow      (t=0.35)
+       3. "Coulisse" clips up, slight offset           (t=0.48)
+       4. Subtitle fades up                           (t=0.58)
+       5. Dark right panel fades in                   (t=0.3)
+       6. SVG paths stagger in, sorted bottom→top     (t=0.75)
+          — the shoe "grows" upward from the ground
+       7. 3 accent teal paths pop in last             (after base)
+       8. Hold 0.6 s, resolve (scroll unlocks).
   */
   function runAboutHeroIntro(intro) {
     if (!has.gsap) return Promise.resolve();
 
-    const IMG1 = 'assets/img/cases/vca-bolshoi/vca-case-cover02.png';
-    const IMG2 = 'assets/img/cases/vca-bolshoi/vca-case-cover01.png';
-
     document.body.dataset.heroActive = 'true';
 
-    // Split title words — same as main hero.
-    const words = ['hiT1', 'hiT2', 'hiT3'].flatMap((id) => {
-      const el = document.getElementById(id);
-      if (!el) return [];
-      const ws = splitWords(el);
-      ws.forEach((w) => w.classList.add('hi-sw'));
-      return ws;
-    });
-    gsap.set(words, { y: 44, opacity: 0, rotation: 3 });
+    const illustEl = document.getElementById('hiIllustration');
 
-    // Reduced-motion: static IMG2, reveal everything immediately.
+    // ── Reduced-motion: show everything immediately ───────────────────────
     if (reduced) {
-      const img = Object.assign(document.createElement('img'), { src: IMG2, alt: '' });
-      Object.assign(img.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', objectFit: 'cover' });
-      intro.insertBefore(img, intro.firstChild);
-      const ov = document.getElementById('hiOverlay');
-      const tx = document.getElementById('hiText');
-      if (ov) ov.style.opacity = '1';
-      if (tx) tx.style.opacity = '1';
+      ['hiClient','hiSub'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.opacity = '1';
+      });
+      ['hiTW1','hiTW2'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) gsap.set(el, { y: 0 });
+      });
+      if (illustEl) illustEl.style.opacity = '1';
       return Promise.resolve();
     }
 
-    // ── WebGL setup (mirrors initWebGLHover shader) ───────────────────────
-    const canvas = document.createElement('canvas');
-    Object.assign(canvas.style, {
-      position: 'absolute', inset: '0',
-      width: '100%', height: '100%', display: 'block',
-      zIndex: '0',
-    });
-    intro.insertBefore(canvas, intro.firstChild);
+    // ── Set initial hidden states ─────────────────────────────────────────
+    gsap.set('#hiClient', { opacity: 0, y: 18 });
+    gsap.set('#hiTW1, #hiTW2', { y: '108%' });   // inside overflow:hidden clip
+    gsap.set('#hiSub',   { opacity: 0, y: 18 });
+    // illustEl opacity set to 0 via CSS
 
-    const gl = canvas.getContext('webgl', { premultipliedAlpha: false, antialias: true });
-    if (!gl) return Promise.resolve();   // graceful CSS fallback (black bg shows)
-
-    const VERT = `
-      attribute vec2 a_pos;
-      varying vec2 v_uv;
-      void main() {
-        v_uv = a_pos * 0.5 + 0.5;
-        v_uv.y = 1.0 - v_uv.y;
-        gl_Position = vec4(a_pos, 0.0, 1.0);
-      }`;
-    const FRAG = `
-      precision mediump float;
-      uniform sampler2D u_tex0;
-      uniform sampler2D u_tex1;
-      uniform float u_progress;
-      uniform vec2 u_res0;
-      uniform vec2 u_res1;
-      uniform vec2 u_size;
-      varying vec2 v_uv;
-
-      vec2 coverUV(vec2 uv, vec2 texRes, vec2 boxRes) {
-        float texAR = texRes.x / texRes.y;
-        float boxAR = boxRes.x / boxRes.y;
-        vec2 scale = (texAR > boxAR)
-          ? vec2(boxAR / texAR, 1.0)
-          : vec2(1.0, texAR / boxAR);
-        return (uv - 0.5) * scale + 0.5;
-      }
-
-      void main() {
-        vec2 uv0 = coverUV(v_uv, u_res0, u_size);
-        vec2 uv1 = coverUV(v_uv, u_res1, u_size);
-        float intensity = 0.3;
-        vec4 orig1 = texture2D(u_tex0, uv0);
-        vec4 orig2 = texture2D(u_tex1, uv1);
-        vec4 c0 = texture2D(u_tex0, vec2(uv0.x + u_progress * (orig2.r * intensity), uv0.y));
-        vec4 c1 = texture2D(u_tex1, vec2(uv1.x + (1.0 - u_progress) * (orig1.r * intensity), uv1.y));
-        gl_FragColor = mix(c0, c1, u_progress);
-      }`;
-
-    const compile = (type, src) => {
-      const s = gl.createShader(type);
-      gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
-        console.warn('[hero-webgl] shader:', gl.getShaderInfoLog(s)); return null;
-      }
-      return s;
-    };
-    const vs = compile(gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-    if (!vs || !fs) return Promise.resolve();
-
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs); gl.attachShader(prog, fs);
-    gl.linkProgram(prog); gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
-    const posLoc = gl.getAttribLocation(prog, 'a_pos');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-    const uTex0 = gl.getUniformLocation(prog, 'u_tex0');
-    const uTex1 = gl.getUniformLocation(prog, 'u_tex1');
-    const uProg = gl.getUniformLocation(prog, 'u_progress');
-    const uRes0 = gl.getUniformLocation(prog, 'u_res0');
-    const uRes1 = gl.getUniformLocation(prog, 'u_res1');
-    const uSize = gl.getUniformLocation(prog, 'u_size');
-
-    let tex0Res = [1,1], tex1Res = [1,1], ready = 0;
-
-    const makeTex = (img, unit) => {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      const tex = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, tex);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-    };
-
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width  = Math.round(window.innerWidth  * dpr);
-      canvas.height = Math.round(window.innerHeight * dpr);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-    };
-
-    const state = { progress: 0 };
-
-    const render = () => {
-      if (ready < 2) return;
-      gl.uniform1i(uTex0, 0);
-      gl.uniform1i(uTex1, 1);
-      gl.uniform1f(uProg, state.progress);
-      gl.uniform2f(uRes0, tex0Res[0], tex0Res[1]);
-      gl.uniform2f(uRes1, tex1Res[0], tex1Res[1]);
-      gl.uniform2f(uSize, canvas.width, canvas.height);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    };
-
-    const loadImg = (url, unit) => new Promise((res, rej) => {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        makeTex(img, unit);
-        if (unit === 0) tex0Res = [img.naturalWidth, img.naturalHeight];
-        else            tex1Res = [img.naturalWidth, img.naturalHeight];
-        ready++;
-        res();
-      };
-      img.onerror = rej;
-      img.src = url;
-    });
-
+    // ── Load SVG inline for per-path animation ────────────────────────────
     return new Promise((resolve) => {
-      Promise.all([loadImg(IMG1, 0), loadImg(IMG2, 1)])
-        .then(() => {
-          resize();
-          render();
-          window.addEventListener('resize', () => { resize(); render(); }, { passive: true });
+      fetch('assets/img/cases/vca-bolshoi/vca-bolshoi-header.svg')
+        .then(r => r.text())
+        .catch(() => '')
+        .then((svgText) => {
+          let basePaths = [], accentPaths = [];
 
-          // Start clip-path fully closed (bottom edge visible = nothing).
-          gsap.set(canvas, { clipPath: 'inset(100% 0 0 0)' });
+          if (svgText && illustEl) {
+            illustEl.innerHTML = svgText;
+            const svgEl = illustEl.querySelector('svg');
+            if (svgEl) {
+              // Remove fixed dimensions so CSS controls the size
+              svgEl.removeAttribute('width');
+              svgEl.removeAttribute('height');
+              // Let CSS flexbox center it — just strip inline sizing
+              svgEl.style.cssText = 'pointer-events:none;';
 
+              // The current illustration is overwhelmingly teal (~130 accent
+              // paths), so a base/accent split made the accent stagger explode
+              // to >12s. Reveal ALL paths in a single bottom→top stagger,
+              // sorted by vertical centre (getBBox Y desc) so the shoe rises
+              // up from the ground. accentPaths stays empty.
+              const all = [...svgEl.querySelectorAll('path')];
+              basePaths = all.sort((a, b) => {
+                try {
+                  const ba = a.getBBox(), bb = b.getBBox();
+                  return (bb.y + bb.height / 2) - (ba.y + ba.height / 2);
+                } catch { return 0; }
+              });
+              accentPaths = [];
+
+              // Hide all paths — the JS stagger fades them in.
+              gsap.set(all, { opacity: 0 });
+            }
+          }
+
+          // ── GSAP timeline ──────────────────────────────────────────────
+          // Full sequence is tuned to land at ~2.9s — text snaps in fast up
+          // front, then the SVG path reveal (the staggered centerpiece) rises
+          // bottom→top across the remaining time.
           const tl = gsap.timeline({
             id: 'aboutHeroIntro',
-            delay: 0.3,
-            defaults: { ease: 'expo.out' },
+            delay: 0.15,
+            defaults: { ease: 'power4.out' },
             onComplete: resolve,
           });
 
-          // 1 — Curtain lifts in 3 steps simulating page load progress.
-          // Step A: reveal 25 %
-          tl.to(canvas, { clipPath: 'inset(75% 0 0 0)', duration: 0.7, ease: 'power2.out' }, 0);
-          // Step B: reveal to 80 % (25 % + 55 %)
-          tl.to(canvas, { clipPath: 'inset(20% 0 0 0)', duration: 0.9, ease: 'power2.inOut' }, '>0.5');
-          // Step C: reveal remaining 20 % → fully open
-          tl.to(canvas, { clipPath: 'inset(0%  0 0 0)', duration: 0.6, ease: 'power3.out'  }, '>0.4');
+          // 1 — Client label fades up
+          tl.to('#hiClient', { opacity: 1, y: 0, duration: 0.5 }, 0.1);
 
-          // 2 — WebGL liquid morph IMG1 → IMG2.
-          tl.to(state, {
-            progress: 1,
-            duration: 1.4,
-            ease: 'expo.inOut',
-            onUpdate: render,
-          }, '>0.1');
+          // 2 — Title: "El" clips up from overflow hidden container
+          tl.to('#hiTW1', { y: '0%', duration: 0.7, ease: 'expo.out' }, 0.22);
 
-          // 3 — Atmospheric overlay fades in mid-morph.
-          tl.to('#hiOverlay', { opacity: 1, duration: 1.0 }, '-=1.0');
+          // 3 — "Coulisse" follows with slight offset
+          tl.to('#hiTW2', { y: '0%', duration: 0.7, ease: 'expo.out' }, 0.34);
 
-          // 4 — Title words stagger in (identical to main hero).
-          tl.set('#hiText', { opacity: 1 }, '-=0.8');
-          tl.to(words, {
-            y: 0, opacity: 1, rotation: 0,
-            duration: 1.0, ease: 'power3.out',
-            stagger: { each: 0.05, from: 'start' },
-          }, '<');
+          // 4 — Subtitle fades up
+          tl.to('#hiSub', { opacity: 1, y: 0, duration: 0.6 }, 0.46);
 
-          // 5 — Hold so viewer absorbs the final composition.
-          tl.to({}, { duration: 0.8 });
-        })
-        .catch(() => resolve());  // image load failed → skip animation
+          // 5 — Illustration layer fades in (just before the path reveal)
+          tl.to('#hiIllustration', { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0.3);
+
+          // 6 — All SVG paths fade in bottom→top. each:0.012 across ~144
+          //     paths ≈ 1.7s of staggered transparency reveal.
+          if (basePaths.length) {
+            // Reveal in batches: every GROUP paths fade in simultaneously,
+            // with GAP between successive batches (bottom→top order).
+            const GROUP = 12;   // paths per simultaneous batch
+            const GAP   = 0.09; // delay between batches
+            tl.to(basePaths, {
+              opacity: 1,
+              duration: 0.4,
+              ease: 'power2.out',
+              stagger: (i) => Math.floor(i / GROUP) * GAP,
+            }, 0.55);
+          }
+
+          // 7 — Accent (teal) paths pop in last (empty for the current file —
+          //     all paths are revealed together in step 6).
+          if (accentPaths.length) {
+            tl.to(accentPaths, {
+              opacity: 1,
+              duration: 0.3,
+              stagger: 0.09,
+              ease: 'power3.out',
+            }, '>-0.05');
+          }
+
+          // 8 — Brief hold on the final frame
+          tl.to({}, { duration: 0.3 });
+        });
     });
   }
 
@@ -954,43 +890,6 @@
         });
       }
 
-      /* METHOD — text rows + image reveals ────────────────────────── */
-      document.querySelectorAll('[data-method-text]').forEach((row) => {
-        const label   = row.querySelector('.method__label');
-        const content = row.querySelector('.method__inline');
-        if (!label || !content || !has.scrollTrigger) return;
-
-        gsap.set(label,   { opacity: 0 });
-        gsap.set(content, { y: 20, opacity: 0 });
-
-        ScrollTrigger.create({
-          trigger: row,
-          start: 'top 82%',
-          once: true,
-          onEnter() {
-            gsap.to(label,   { opacity: 1, duration: 0.55, ease: 'expo.out' });
-            gsap.to(content, { y: 0, opacity: 1, duration: 0.75, ease: 'expo.out', delay: 0.08 });
-          },
-        });
-      });
-
-      document.querySelectorAll('[data-method-images] .method__img').forEach((fig, i) => {
-        const img = fig.querySelector('img');
-        if (!img || !has.scrollTrigger) return;
-
-        gsap.set(fig, { clipPath: 'inset(0 100% 0 0)' });
-        gsap.set(img, { scale: 1.06 });
-
-        ScrollTrigger.create({
-          trigger: fig,
-          start: 'top 88%',
-          once: true,
-          onEnter() {
-            gsap.to(fig, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut', delay: i * 0.08 });
-            gsap.to(img, { scale: 1, duration: 1.4, ease: 'power3.out', delay: i * 0.08 });
-          },
-        });
-      });
 
       /* GALLERY — pinned horizontal scroll + per-panel reveals ──────── */
       const pinSection = document.querySelector('[data-pin]');
@@ -1001,10 +900,21 @@
       const isWide      = window.matchMedia('(min-width: 900px)').matches;
       const getDistance = () => Math.max(0, rail.scrollWidth - window.innerWidth);
 
-      // Lead-in: extra scroll distance during which the rail stays still so
-      // the HL title + caption can play their mask reveal animation first.
-      // Reduced to 0.28 vh so the rail starts moving noticeably sooner.
-      const LEAD_IN = () => window.innerHeight * 0.28;
+      // ── Full-bleed breakout ──────────────────────────────────────────────
+      //    .gallery is 100vw wide but lives in the off-center 70% column, so
+      //    its left edge sits at the column gutter, not viewport x:0. Reset
+      //    the margin, measure the residual left offset, then pull it back so
+      //    the section spans the true viewport (0 → 100vw). Recomputed on
+      //    every ScrollTrigger refresh (resize, font load, layout settle).
+      const gallerySection = pinSection.closest('.gallery');
+      const fullBleed = () => {
+        if (!gallerySection || !isWide) return;
+        gallerySection.style.marginLeft = '0px';
+        const left = gallerySection.getBoundingClientRect().left;
+        gallerySection.style.marginLeft = (-left) + 'px';
+      };
+      fullBleed();
+      if (has.scrollTrigger) ScrollTrigger.addEventListener('refreshInit', fullBleed);
 
       // ── Floating "next panel" arrow — centered in the viewport, visible
       //    only during the pinned horizontal scroll. Clicking jumps to the
@@ -1020,15 +930,73 @@
       let galleryST = null;
 
       if (isWide) {
+        // The pinned element (pinSection) stays a true 100vh box so ScrollTrigger
+        // measures it correctly. The scale/zoom is applied to the inner stage.
+        const stage   = pinSection.querySelector('.gallery__stage') || pinSection;
+        const mainCol = pinSection.closest('.page-cols__main');
+        const colLeft = () => (mainCol ? mainCol.getBoundingClientRect().left : 0);
+        // Resting card: full LEFT-COLUMN width, uniform scale so the content is
+        // never squeezed (height just follows proportionally). It stays inside
+        // the column and grows to the full viewport (scale 1) on scroll.
+        const colScale = () => (mainCol ? mainCol.getBoundingClientRect().width / window.innerWidth : 1);
+
+        // Default/resting transform — column-width card, anchored at its LEFT
+        // edge and VERTICAL CENTRE (transform-origin 0% 50%). This single
+        // choice does all the heavy lifting:
+        //   • left-aligned  → the card sits in the left column (x = colLeft);
+        //   • vertical-centre → the card is centred inside the 100vh pin, so
+        //     when the pin is centred in the viewport the card is too;
+        //   • growing scale colScale→1 fills the viewport symmetrically, so we
+        //     need NO y-translate and NO dynamic start% (both were the source
+        //     of the lag / stuck-expanded failures).
+        gsap.set(stage, {
+          transformOrigin: '0% 50%',
+          x: colLeft,
+          scale: colScale,
+        });
+
+        // The pin is a full 100vh box but the card is shorter and centred in
+        // it, leaving (1-colScale)/2 of empty box above AND below. Pull the
+        // surrounding blocks in by those halves so the 96px rhythm is kept on
+        // both sides. Recomputed on every refresh.
+        const tuneGap = () => {
+          if (!gallerySection) return;
+          const half = window.innerHeight * (1 - colScale()) / 2;
+          gallerySection.style.marginTop    = (96 - half) + 'px';
+          gallerySection.style.marginBottom = (-half) + 'px';
+        };
+        tuneGap();
+        ScrollTrigger.addEventListener('refreshInit', tuneGap);
+
+        // Rail offset of the first panel that shows numbers (first callout) so
+        // the expand can land directly on it. offsetLeft is layout-based, so
+        // it's unaffected by the pin's scale transform.
+        const firstNumbersX = () => {
+          const panel = rail.querySelector('.gallery__panel--callout');
+          if (!panel) return 0;
+          return Math.min(Math.max(0, panel.offsetLeft), getDistance());
+        };
+
+        // Scroll choreography, all in units of viewport height (vh):
+        //   GROW   — expand to full viewport AND scroll the rail to the first
+        //            numbers section simultaneously. The pin engages when the
+        //            card is vertically CENTRED in the viewport (start below),
+        //            so the grow begins from the middle — no top-edge snap.
+        //   <rail> — horizontal panel scroll through the rest, full screen.
+        //   SHRINK — collapse back to the card as the scroll ends.
+        const vh     = () => window.innerHeight;
+        const GROW   = 0.7, SHRINK = 0.6;
+
         pinTween = gsap.timeline({
           scrollTrigger: {
             trigger: pinSection,
-            start: 'top top',
-            end: () => '+=' + (LEAD_IN() + getDistance()),
+            // Pin when the 100vh block is centred in the viewport — which, with
+            // the centre-origin card, is exactly when the card is centred too.
+            start: 'center center',
+            end: () => '+=' + (vh() * (GROW + SHRINK) + (getDistance() - firstNumbersX())),
             pin: true,
             scrub: 0.6,
             invalidateOnRefresh: true,
-            anticipatePin: 1,
             onEnter:      () => { galleryArrow.classList.add('gallery-arrow--visible'); },
             onLeave:      () => { galleryArrow.classList.remove('gallery-arrow--visible'); },
             onEnterBack:  () => { galleryArrow.classList.add('gallery-arrow--visible'); },
@@ -1037,13 +1005,30 @@
         });
         galleryST = pinTween.scrollTrigger;
 
-        // Phase 1 — rail held at x:0 while the title reveal runs. Using an
-        // explicit rail tween (rather than an empty spacer) keeps the rail's
-        // transform value tracked across the whole timeline so panels'
-        // containerAnimation triggers still compute the correct positions.
-        pinTween.to(rail, { x: 0, ease: 'none', duration: 1 });
-        // Phase 2 — horizontal rail scroll.
-        pinTween.to(rail, { x: () => -getDistance(), ease: 'none', duration: 1 });
+        // Phase 1 — grow to full viewport AND scroll to the first numbers
+        // section, simultaneously (both tweens share the 'grow' label).
+        pinTween.addLabel('grow');
+        pinTween.to(stage, {
+          x: 0, scale: 1,
+          ease: 'power2.inOut', duration: GROW,
+        }, 'grow');
+        pinTween.to(rail, {
+          x: () => -firstNumbersX(),
+          ease: 'power2.inOut', duration: GROW,
+        }, 'grow');
+
+        // Phase 2 — horizontal rail scroll through the remaining panels.
+        pinTween.to(rail, {
+          x: () => -getDistance(),
+          ease: 'none',
+          duration: (getDistance() - firstNumbersX()) / vh(),
+        });
+
+        // Phase 3 — shrink: full viewport → card once the scroll is over.
+        pinTween.to(stage, {
+          x: colLeft, scale: colScale,
+          ease: 'power2.inOut', duration: SHRINK,
+        });
       }
 
       // Arrow click: fast-forward past the entire gallery straight to the
@@ -1277,15 +1262,19 @@
           })
     ));
 
-    // Letters fill 72.5 vw; gap fills 2.5 vw -> total 75 vw at rest
-    // (half-size — was 145vw + 5vw = 150vw).
+    // Letters fill 72.5% of wrap; gap fills 2.5% -> total 75% at rest.
+    // Footer caps at 1600px so the mark is now container-relative.
     const totalAR = imgs.reduce((sum, img) => {
       const w = img.naturalWidth, h = img.naturalHeight;
       return sum + (w && h ? w / h : 0);
     }, 0);
-    if (totalAR > 0) {
-      wrap.style.setProperty('--mark-h', `calc(72.5vw / ${totalAR})`);
-    }
+    const setMarkH = () => {
+      if (totalAR <= 0) return;
+      const lettersPx = wrap.clientWidth * 0.725;
+      wrap.style.setProperty('--mark-h', `${lettersPx / totalAR}px`);
+    };
+    setMarkH();
+    window.addEventListener('resize', setMarkH, { passive: true });
   }
 
   /* ── Related projects — pinned horizontal scroll + pointer parallax ─────
@@ -1548,69 +1537,54 @@
         numInner = wrapInner(num, 'method-card__num__inner');
       }
 
-      // Title stays visible by default. A subtle fade-up enhances on reveal but
-      // never hides the text if the trigger fails — title text is the priority.
-      // (Mask reveal is reserved for the number badge and images.)
+      // Split title into word spans for stagger animation
+      const titleWords = title ? splitWords(title) : [];
 
-      // Pre-hide (only the elements that have safe fallback if anim doesn't run)
-      if (numInner)         gsap.set(numInner,    { yPercent: 110 });
-      if (body)             gsap.set(body,        { y: 20, opacity: 0 });
-      if (figs.length)      gsap.set(figs,        { clipPath: 'inset(100% 0% 0% 0%)' });
-      if (imgs.length)      gsap.set(imgs,        { scale: 1.12 });
-
-      // Line-height scrub on body — starts at 1.5× normal, tightens to resting
-      // value as the card enters viewport. Mirrors the About-section effect.
-      if (body && has.scrollTrigger) {
-        gsap.fromTo(body,
-          { lineHeight: 2.175 },        /* 1.5 × 1.45 */
-          {
-            lineHeight: 1.45,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: card,
-              start: 'top bottom',     /* card top hits viewport bottom */
-              end:   'top top',        /* card top hits viewport top (sticky) */
-              scrub: 0.6,
-            },
-          }
-        );
-      }
+      // Pre-hide animated elements
+      if (numInner)           gsap.set(numInner,    { yPercent: 110 });
+      if (titleWords.length)  gsap.set(titleWords,  { y: 28, opacity: 0 });
+      if (body)               gsap.set(body,        { opacity: 0 });
+      if (figs.length)        gsap.set(figs,        { clipPath: 'inset(100% 0% 0% 0%)' });
+      if (imgs.length)        gsap.set(imgs,        { scale: 1.12 });
 
       const play = () => {
-        const ease = 'power3.inOut';
-        const tl = gsap.timeline({ id: 'methodStack', defaults: { ease } });
+        const wordDur     = 0.65;
+        const wordStagger = 0.045;
+        const wordEnd     = titleWords.length
+          ? wordDur + wordStagger * (titleWords.length - 1)
+          : 0;
+
+        const tl = gsap.timeline({ id: 'methodCard-' + i, defaults: { ease: 'expo.out' } });
+
+        // 1. Number — mask pull up
         if (numInner) {
-          tl.to(numInner, {
-            yPercent: 0,
-            duration: 1.6,
-          }, 0);
+          tl.to(numInner, { yPercent: 0, duration: 1.4, ease: 'power3.out' }, 0);
         }
-        if (title) {
-          tl.from(title, {
-            y: 30, opacity: 0,
-            duration: 1.0,
+
+        // 2. Title — words stagger in
+        if (titleWords.length) {
+          tl.to(titleWords, {
+            y: 0, opacity: 1,
+            duration: wordDur,
+            stagger: wordStagger,
           }, 0.15);
         }
+
+        // 3. Body — fade in after title words finish
         if (body) {
-          tl.to(body, {
-            y: 0, opacity: 1,
-            duration: 0.9, ease: 'power2.inOut',
-          }, 0.4);
+          tl.to(body, { opacity: 1, duration: 0.7, ease: 'power2.out' }, 0.15 + wordEnd * 0.55);
         }
+
+        // 4. Images — clip-path reveal
         if (figs.length) {
           tl.to(figs, {
             clipPath: 'inset(0% 0% 0% 0%)',
-            duration: 1.3,
-            ease: 'expo.inOut',
-            stagger: 0.1,
+            duration: 1.3, ease: 'expo.inOut', stagger: 0.1,
           }, 0.2);
         }
         if (imgs.length) {
           tl.to(imgs, {
-            scale: 1,
-            duration: 1.6,
-            ease: 'expo.inOut',
-            stagger: 0.1,
+            scale: 1, duration: 1.6, ease: 'expo.inOut', stagger: 0.1,
           }, 0.2);
         }
       };
@@ -2014,6 +1988,38 @@
      by JS so it scales cleanly with the button). At rest the dash is offset by
      its full length so nothing renders. On mouseenter GSAP tweens dashoffset
      → 0 so the stroke draws clockwise starting at the top-left corner. */
+  /* ── Sidebar sticky ────────────────────────────────────────────────
+     Two modes depending on sidebar height vs viewport height:
+
+     SHORT (sidebarH ≤ viewH − NAV):
+       top = NAV  →  top of block sticks just below the nav bar.
+
+     TALL (sidebarH > viewH − NAV):
+       top = viewH − sidebarH  (can be negative)
+       Sticky fires only when sidebarTop would reach that value, i.e.
+       exactly when the bottom of the block hits the viewport bottom.
+       The block then scrolls with the page until its bottom is visible,
+       then it locks — natural "scroll-to-end, then pin" behaviour.
+  ─────────────────────────────────────────────────────────────────── */
+  function runSidebarSticky() {
+    const sidebar = document.querySelector('.page-cols__sidebar');
+    if (!sidebar) return;
+
+    const NAV = 72;   /* px — clears the nav bar */
+
+    function update() {
+      const sidebarH = sidebar.offsetHeight;
+      const viewH    = window.innerHeight;
+      const top      = sidebarH <= viewH - NAV
+        ? NAV                   /* short: pin top below nav */
+        : viewH - sidebarH;     /* tall: scroll to bottom, then pin */
+      sidebar.style.top = top + 'px';
+    }
+
+    update();
+    window.addEventListener('resize', update);
+  }
+
   function runFooterButtons() {
     if (!has.gsap) return;
     document.querySelectorAll('[data-ghost-cta]').forEach((btn) => {
@@ -2083,6 +2089,61 @@
           (same technique as runFooterCities).
      Close: just slides the panel back up; timeline rewinds to 0 so the
      next open replays the full sequence from scratch.                  */
+  /* ── Language banner ─────────────────────────────────────────────────
+     Temporary top bar. Auto-shows on a visitor's first visit (gated by
+     localStorage); the nav globe toggles it; the close button dismisses
+     it and marks the visitor as having seen it.                         */
+  function runLangBanner() {
+    const banner = document.querySelector('[data-lang-banner]');
+    if (!banner) return;
+    const toggles  = document.querySelectorAll('[data-lang-toggle]');
+    const closeBtn = banner.querySelector('[data-lang-banner-close]');
+    const select   = banner.querySelector('[data-lang-select]');
+    const current  = banner.querySelector('[data-lang-current]');
+    const SEEN_KEY = 'dazzz_lang_banner_seen';
+
+    // Keep the nav offset in sync with the banner's measured height.
+    const syncHeight = () => {
+      document.documentElement.style.setProperty('--lang-banner-h', banner.offsetHeight + 'px');
+    };
+    syncHeight();
+    if ('ResizeObserver' in window) new ResizeObserver(syncHeight).observe(banner);
+
+    const show = () => {
+      syncHeight();
+      document.body.dataset.langBanner = 'true';
+      banner.setAttribute('aria-hidden', 'false');
+    };
+    const hide = () => {
+      document.body.dataset.langBanner = 'false';
+      banner.setAttribute('aria-hidden', 'true');
+    };
+
+    toggles.forEach((t) => t.addEventListener('click', () => {
+      (document.body.dataset.langBanner === 'true') ? hide() : show();
+    }));
+    if (closeBtn) closeBtn.addEventListener('click', () => {
+      hide();
+      try { localStorage.setItem(SEEN_KEY, 'true'); } catch (e) {}
+    });
+    if (select && current) select.addEventListener('change', () => {
+      current.textContent = select.options[select.selectedIndex].text;
+    });
+
+    // Hide on scroll, and do NOT reappear on scroll-up — only the globe
+    // re-opens it afterwards. (Mirrors how the nav recedes on scroll.)
+    const hideOnScroll = () => {
+      if (document.body.dataset.langBanner === 'true') hide();
+    };
+    if (lenis) lenis.on('scroll', hideOnScroll);
+    else window.addEventListener('scroll', hideOnScroll, { passive: true });
+
+    // New visitor → auto-show.
+    let seen = false;
+    try { seen = localStorage.getItem(SEEN_KEY) === 'true'; } catch (e) {}
+    if (!seen) show();
+  }
+
   function runMenuOverlay() {
     const overlay = document.querySelector('[data-menu]');
     const burger  = document.querySelector('[data-menu-toggle]');
@@ -2096,6 +2157,10 @@
     const fieldEls   = overlay.querySelectorAll('[data-reveal="field"]');
     const submitEl   = overlay.querySelector('[data-reveal="submit"]');
     const socialEls  = overlay.querySelectorAll('[data-reveal="social"]');
+
+    // Nav elements animated alongside the menu open/close.
+    const navLinks    = document.querySelectorAll('.site-nav__links .site-nav__link');
+    const logoLetters = document.querySelectorAll('.site-nav__logo .logo-mark__row--main .logo-mark__letter');
 
     if (!has.gsap) {
       // Non-GSAP fallback: just slide the overlay with CSS transitions.
@@ -2187,6 +2252,19 @@
       burger.setAttribute('aria-label', 'Close menu');
       if (lenis) lenis.stop();
       tl.timeScale(1).play(0);
+
+      // Nav links fade OUT, staggered.
+      gsap.to(navLinks, {
+        opacity: 0, duration: 0.4, ease: 'power2.out',
+        stagger: 0.06, overwrite: true,
+      });
+      // Logo letters slide right 36px, cascading from the last (Z) inward.
+      // Disable the CSS transform-transition so GSAP owns the motion cleanly.
+      logoLetters.forEach((l) => { l.style.transition = 'none'; });
+      gsap.to(logoLetters, {
+        x: 36, duration: 0.6, ease: 'power2.inOut',
+        stagger: { each: 0.08, from: 'end' }, overwrite: true,
+      });
     };
 
     const close = () => {
@@ -2195,6 +2273,18 @@
       document.body.dataset.menuOpen = 'false';
       burger.setAttribute('aria-expanded', 'false');
       burger.setAttribute('aria-label', 'Open menu');
+
+      // Nav links fade IN — reverse order vs. open (last link first).
+      gsap.to(navLinks, {
+        opacity: 1, duration: 0.4, ease: 'power2.out',
+        stagger: { each: 0.06, from: 'end' }, overwrite: true,
+      });
+      // Logo letters slide back — reverse order vs. open (first D first).
+      gsap.to(logoLetters, {
+        x: 0, duration: 0.6, ease: 'power2.inOut',
+        stagger: { each: 0.08, from: 'start' }, overwrite: true,
+        onComplete: () => { logoLetters.forEach((l) => { l.style.transition = ''; }); },
+      });
 
       // Reverse-clip: collapse the panel back up into the nav. We don't
       // reverse the content cascade — it looks awkward — content goes
@@ -2226,6 +2316,7 @@
     runCursor();
     runNavBehavior();
     runMenuOverlay();
+    runLangBanner();
     runDevNav();
     // Gate scroll-driven animations on motion preference.
     // gsap.matchMedia() auto-reverts all GSAP animations when the user's
@@ -2237,6 +2328,7 @@
       });
     }
     runRelated();
+    runSidebarSticky();
     runFooterMark();
     runFooterButtons();
     runFooterCities();

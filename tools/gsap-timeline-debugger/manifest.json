@@ -1,0 +1,33 @@
+{
+  "id": "gsap-timeline-debugger",
+  "name": "GSAP Timeline Debugger",
+  "version": "1.0.0",
+  "description": "Inspect, scrub, and live-edit any GSAP timeline on a Gantt-style track. Drag bars to reposition or restretch tweens; click the ruler to seek.",
+  "category": "animation",
+  "keywords": ["gsap", "timeline", "animation", "debug", "gantt", "scrub"],
+  "entry": "gsap-timeline-debugger.js",
+  "type": "module",
+  "customElement": "gsap-timeline-debugger",
+  "isolation": "shadow-dom",
+  "peerDependencies": { "gsap": ">=3.0.0" },
+  "ui": { "dock": "bottom", "resizable": true, "minHeight": 360 },
+  "api": {
+    "properties": {
+      "timeline": "GSAP Timeline or Tween to inspect (required).",
+      "gsap": "GSAP instance. Defaults to window.gsap.",
+      "scale": "Number 0-1. Preview-pane scale. Attribute or property. Default 0.4.",
+      "pps": "Number. Horizontal pixels-per-second of the Gantt. Default 280."
+    },
+    "slots": {
+      "preview": "Optional live element(s) shown, scaled, in a 16:9 preview pane."
+    },
+    "methods": {
+      "refresh()": "Re-read the timeline and redraw the Gantt.",
+      "destroy()": "Detach the ticker, remove listeners, and remove the element."
+    },
+    "events": {
+      "tween-edit": "CustomEvent after a drag edit. detail: { index, startTime, duration }.",
+      "seek": "CustomEvent on track click. detail: { time }."
+    }
+  }
+}
