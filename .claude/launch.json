@@ -2,11 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "dev-server",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "python3 -m http.server $PORT"],
-      "port": 8000,
-      "autoPort": true
+      "name": "dzz",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["serve", ".", "-l", "5173", "--no-clipboard"],
+      "port": 5173
     }
   ]
 }

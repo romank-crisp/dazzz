@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>DAZZ — Creative Studio and Event Buro</title>
-  <meta name="description" content="A ballet-opera staging in the round at Pashkov House, Moscow — for the 245th season of the Bolshoi Theatre.">
+  <title>DAZZZ — Creative Studio and Event Bureau</title>
+  <meta name="description" content="Creative studio and event bureau. Identity, art direction, and immersive experiences for brands that refuse to blend in.">
 
-  <link rel="icon" type="image/png" href="assets/img/fav.png">
-  <link rel="apple-touch-icon" href="assets/img/fav.png">
+  <link rel="icon" type="image/png" href="assets/img/fav.png?v=2">
+  <link rel="apple-touch-icon" href="assets/img/fav.png?v=2">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,208 +15,62 @@
 
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
 
-  <link rel="stylesheet" href="style.css?v=20260525-74">
+  <!-- Three.js as an ES module — resolved by dome.js's `import … from 'three'` -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="style.css?v=20260529-152">
 
   <script>
-    // Reset scroll BEFORE first paint — disables browser auto-restore so the
-    // hero intro always plays from a clean state.
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
   </script>
 
   <style>
-    /* ── Hero intro — full viewport height, slides under sticky nav so the
-       transparent nav reveals the dark hero behind it. */
-    #heroIntro {
-      position: relative;
-      height: 100vh;
-      margin-top: calc(var(--nav-h, 0px) * -1);
-      background: #050505;
-      overflow: hidden;
-    }
-    @supports (height: 100svh) {
-      #heroIntro { height: 100svh; }
-    }
-    .hi-stack {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .hi-card {
-      position: absolute;
-      height: clamp(180px, 24vh, 320px);
-      border-radius: 4px;
-      overflow: hidden;
-      box-shadow: none;
-      will-change: transform, opacity;
-    }
-    /* Image drives the card width — each card is sized by its native aspect
-       ratio (max-width caps oversized assets so the layout never explodes). */
-    .hi-card img, .hi-card video {
-      width: auto; height: 100%; max-width: 60vw; display: block;
-      pointer-events: none; user-select: none;
-    }
-    .hi-overlay {
-      position: absolute; inset: 0; z-index: 8;
-      pointer-events: none; opacity: 0;
-    }
-    .hi-overlay-flat {
-      position: absolute; inset: 0;
-      background: rgba(0,0,0,.26);
-    }
-    .hi-overlay-grad {
-      position: absolute; inset: 0;
-      background: linear-gradient(to bottom, transparent 18%, rgba(0,0,0,.06) 55%, rgba(0,0,0,.8) 100%);
-    }
-    .hi-text {
-      position: absolute;
-      inset: auto var(--gutter, 41px) clamp(48px,5.2vw,76px);
-      z-index: 15; opacity: 0;
-      font-family: "Instrument Sans", sans-serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    .hi-title-row {
-      display: flex; align-items: center;
-      gap: clamp(16px,2vw,28px);
-    }
-    .hi-title-rule {
-      flex: 1; height: 0;
-      border-top: 1px solid rgba(239,234,226,.45);
-    }
-    .hi-mega {
-      font-family: "Instrument Serif", serif;
-      font-size: clamp(44px,6.2vw,96px);
-      font-weight: 400; line-height: 1.03;
-      letter-spacing: -.03em; text-transform: uppercase;
-      color: #EFEAE2; margin: 0; white-space: nowrap;
-    }
-    .hi-mega em { font-style: italic; }
-    .hi-sw { display: inline-block; will-change: transform, opacity; }
-    .hi-grain {
-      position: absolute; inset: 0; z-index: 20;
-      pointer-events: none; opacity: .08;
-      mix-blend-mode: soft-light;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-      background-size: 200px;
-    }
-    /* ── Nav theming & state ────────────────────────────────────────────
-       Two independent body attributes drive the nav:
-
-         data-nav-theme    "light" (default) | "dark"
-                           Set by main.js's probe-based detector — samples
-                           the element directly under the nav and walks up
-                           to the nearest [data-theme]. Controls colors.
-
-         data-hero-active  "true" only while the entrance animation plays.
-                           Forces the nav into the expanded state, even if
-                           the user is mid-scroll. Cleared in afterHero().
-
-       Nav background is transparent in two cases: when the theme is dark
-       (so the dark section shows through) or when the nav is compact
-       (the page color is fine to show through small sliver of nav).
-    */
-    body[data-nav-theme="dark"] .site-nav { background: transparent; }
-    .site-nav[data-scrolled="true"]       { background: transparent; }
-
-    body[data-nav-theme="dark"] .site-nav__link,
-    body[data-nav-theme="dark"] .site-nav__descriptor span,
-    body[data-nav-theme="dark"] .site-nav__lang a {
-      color: #EFEAE2;
-    }
-    body[data-nav-theme="dark"] .site-nav__wordmark {
-      /* SVG fills are accent blue; brightness(0) flattens to black,
-         invert(1) flips to white — no yellow cast from inverting blue. */
-      filter: brightness(0) invert(1);
-    }
-
-    /* Force nav expanded during the entrance animation — overrides any
-       compact state that might have been set by initial scroll restore. */
-    body[data-hero-active="true"] .site-nav__descriptor,
-    body[data-hero-active="true"] .site-nav__group,
-    body[data-hero-active="true"] .site-nav__lang {
-      opacity: 1 !important;
-      transform: none !important;
-      visibility: visible !important;
-      pointer-events: auto !important;
-    }
-    @media (max-width: 860px) {
-      .hi-mega { white-space: normal; }
-      .hi-title-rule { display: none; }
-    }
-
-    /* ── Highlights — opening title panel (dark / anthracite theme) ──────
-       Dark warm background, cream text. Title in accent-blue. */
-    .gallery__panel--hl {
-      background: #1d1c1a;           /* warm anthracite — not pure black */
-      align-items: stretch;
-      justify-content: space-between;
-      flex-direction: column;
-      padding: clamp(48px, 5vw, 80px) clamp(40px, 6vw, 96px);
-      width: clamp(40vw, 47vw, 50vw);
-    }
-    .gallery__panel--hl > * { max-width: none; width: auto; }
-
-    .gallery__panel--hl .hl-mark {
-      display: block;
-      width: clamp(48px, 4vw, 64px);
-      height: 0;
-      border-top: 1px solid rgba(239, 234, 226, 0.35);
-    }
-    .gallery__panel--hl .hl-title-row {
-      display: flex;
-      align-items: center;
-      gap: clamp(40px, 5vw, 80px);
-      flex: 1 1 auto;
-    }
-    /* Layout-only overrides — typography comes from .mega-h1. */
-    .gallery__panel--hl .hl-title {
-      flex: 0 0 auto;
-      white-space: nowrap;
-      margin: 0;
-      color: var(--cream);           /* cream on dark background */
-    }
-    .gallery__panel--hl .hl-rule {
-      flex: 1 1 0;
-      height: 0;
-      border-top: 1px solid rgba(239, 234, 226, 0.35);
-    }
-    .gallery__panel--hl .hl-caption {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: clamp(14px, 1.05vw, 17px);
-      line-height: 1.5;
-      color: rgba(239, 234, 226, 0.65);  /* muted cream */
-      margin: 0;
-      max-width: 52ch;
-    }
-    @media (max-width: 860px) {
-      .gallery__panel--hl .hl-title { font-size: clamp(56px, 14vw, 80px); }
-      .gallery__panel--hl .hl-title-row { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
-      .gallery__panel--hl .hl-rule { width: 100%; flex: 0 0 auto; }
+    body[data-hero-active="true"] .site-nav__links {
+      opacity: 1 !important; transform: none !important;
+      visibility: visible !important; pointer-events: auto !important;
     }
   </style>
+
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 </head>
-<body data-theme="white" data-hero-active="true" data-nav-theme="dark">
+<body data-theme="white" data-hero-active="false" data-nav-theme="light">
 
-  <!-- ============================================================
-       SITE NAV
-       12-column grid: descriptor(2) | logo+gap(3) | about(2) |
-       clients(2) | contact(2) | lang(1)
-       ============================================================ -->
-  <header class="site-nav" data-lang-open="false">
-    <div class="site-nav__descriptor" style="--i:0">
-      <span>Creative Studio</span>
-      <span>&amp; Event Buro</span>
+  <!-- ── Language banner (re-used) ────────────────────────────────────── -->
+  <aside class="lang-banner" data-lang-banner aria-hidden="true">
+    <div class="lang-banner__inner">
+      <p class="lang-banner__title">Your language is <strong data-lang-current>English</strong>. Select another language</p>
+      <label class="lang-banner__field">
+        <span class="visually-hidden">Select language</span>
+        <select class="lang-banner__select" data-lang-select>
+          <option value="en">English</option><option value="ru">Русский</option>
+          <option value="de">Deutsch</option><option value="fr">Français</option>
+          <option value="it">Italiano</option><option value="es">Español</option>
+          <option value="nl">Nederlands</option><option value="ar">عربي</option>
+          <option value="kk">Қазақ</option><option value="pt">Português</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <button class="lang-banner__close" type="button" data-lang-banner-close aria-label="Dismiss language banner">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
     </div>
+  </aside>
 
-    <a class="site-nav__logo" href="/" aria-label="DAZZZ Universe — Home">
+  <!-- ── Nav (re-used) ────────────────────────────────────────────────── -->
+  <header class="site-nav">
+    <a class="site-nav__logo" href="index.html" aria-label="DAZZZ — Home">
       <span class="site-nav__wordmark logo-mark" aria-hidden="true">
-        <!-- "DAZZZ" row. Each letter is its own <img> so we can animate them
-             individually on the expanded ↔ compact transition. -->
         <span class="logo-mark__row logo-mark__row--main">
           <img class="logo-mark__letter" style="--i:0" src="assets/img/logo/logo-footer/1.svg" alt="">
           <img class="logo-mark__letter" style="--i:1" src="assets/img/logo/logo-footer/2.svg" alt="">
@@ -224,547 +78,304 @@
           <img class="logo-mark__letter" style="--i:3" src="assets/img/logo/logo-footer/4.svg" alt="">
           <img class="logo-mark__letter" style="--i:4" src="assets/img/logo/logo-footer/5.svg" alt="">
         </span>
-        <!-- "UNIVERSE" row, rendered smaller. -->
-        <span class="logo-mark__row logo-mark__row--sub">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:0" src="assets/img/logo/logo-footer/6.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:1" src="assets/img/logo/logo-footer/7.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:2" src="assets/img/logo/logo-footer/8.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:3" src="assets/img/logo/logo-footer/9.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:4" src="assets/img/logo/logo-footer/10.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:5" src="assets/img/logo/logo-footer/11.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:6" src="assets/img/logo/logo-footer/12.svg" alt="">
-          <img class="logo-mark__letter logo-mark__letter--sub" style="--i:7" src="assets/img/logo/logo-footer/14.svg" alt="">
-        </span>
       </span>
-      <span class="visually-hidden">DAZZZ Universe</span>
+      <span class="visually-hidden">DAZZZ</span>
     </a>
 
-    <div class="site-nav__group site-nav__group--about" style="--i:1">
+    <nav class="site-nav__links" aria-label="Primary">
       <a class="site-nav__link" href="#">About</a>
-      <a class="site-nav__link" href="#">Work</a>
-    </div>
-
-    <div class="site-nav__group site-nav__group--clients" style="--i:2">
+      <a class="site-nav__link" href="projects.html">Projects</a>
       <a class="site-nav__link" href="#">Clients</a>
-      <a class="site-nav__link" href="#">Awards &amp; Press</a>
-    </div>
-
-    <div class="site-nav__group site-nav__group--contact" style="--i:3">
       <a class="site-nav__link" href="#">Contact Us</a>
-    </div>
+    </nav>
 
-    <div class="site-nav__lang" style="--i:4">
-      <a class="site-nav__link" href="#" hreflang="en" aria-current="true" data-lang-toggle>English</a>
-    </div>
-
-    <!-- Language picker — overlays the nav content area while open.
-         Same width/height as the menu; menu content swaps out. -->
-    <div class="site-nav__lang-drawer" data-lang-panel aria-hidden="true">
-      <ul class="site-nav__lang-grid">
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="en" data-lang-option style="--i:1">English</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="ru" data-lang-option style="--i:2">Русский</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="de" data-lang-option style="--i:3">Deutsch</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="fr" data-lang-option style="--i:4">Français</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="it" data-lang-option style="--i:5">Italiano</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="es" data-lang-option style="--i:6">Español</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="nl" data-lang-option style="--i:7">Nederlands</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="az" data-lang-option style="--i:8">Azərbaycan</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="ar" data-lang-option style="--i:9">عربي</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="kk" data-lang-option style="--i:10">Қазақ</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="pt" data-lang-option style="--i:11">Português</a></li>
-        <li><a class="site-nav__link site-nav__lang-option" href="#" hreflang="zh" data-lang-option style="--i:12">中文</a></li>
-      </ul>
-      <button class="site-nav__lang-close" type="button" data-lang-close aria-label="Close panel" style="--i:0">Close</button>
+    <div class="site-nav__actions">
+      <button class="site-nav__globe" type="button" data-lang-toggle aria-label="Choose language">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+        </svg>
+      </button>
+      <button class="site-nav__burger" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">
+        <span class="site-nav__burger-icons" aria-hidden="true">
+          <svg class="site-nav__burger-icon site-nav__burger-icon--open" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+          <svg class="site-nav__burger-icon site-nav__burger-icon--close" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </span>
+      </button>
     </div>
   </header>
 
+  <!-- ── Menu overlay (re-used) ───────────────────────────────────────── -->
+  <div class="site-menu" data-menu aria-hidden="true">
+    <div class="site-menu__inner">
+      <div class="site-menu__body">
+        <div class="site-menu__col site-menu__col--lead">
+          <p class="site-menu__heading site-menu__reveal" data-reveal="heading">Let's dazzz!</p>
+          <div class="site-menu__addresses">
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Dubai</span>
+              <span class="site-menu__addr">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+            </div>
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Kazakhstan</span>
+              <span class="site-menu__addr">Almaty, Medeu District, Abay Ave, 23</span>
+            </div>
+          </div>
+          <a class="site-menu__whatsapp site-menu__reveal" data-reveal="lead" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+        <div class="site-menu__col site-menu__col--form">
+          <form class="site-menu__form" novalidate>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="text"  name="name"    placeholder="Your name"               autocomplete="name"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="email" name="email"   placeholder="Business email…"         autocomplete="email"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="tel"   name="phone"   placeholder="Phone"                   autocomplete="tel"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="text"  name="message" placeholder="Few words about the project…"></div>
+            <button class="site-menu__submit site-menu__reveal" data-reveal="submit" type="submit">Schedule a call</button>
+          </form>
+        </div>
+      </div>
+      <nav class="site-menu__social" aria-label="Social links">
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Instagram</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Linked In</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Vimeo</a></span>
+      </nav>
+    </div>
+  </div>
+
+
   <main id="page">
 
-    <!-- ── Hero intro — full-height section, scrolls away after animation
-         data-theme="ink" tells the nav-theme probe this is a dark section. -->
-    <div id="heroIntro" aria-hidden="true" data-theme="ink" data-hero-type="about">
-      <div class="hi-overlay" id="hiOverlay">
-        <div class="hi-overlay-flat"></div>
-        <div class="hi-overlay-grad"></div>
-      </div>
-      <div class="hi-text" id="hiText">
-        <div class="hi-title-row">
-          <h2 class="hi-mega" id="hiT1">En Coulisse</h2>
-          <span class="hi-title-rule" aria-hidden="true"></span>
-          <p class="hi-mega" id="hiT2"><em>Immersive</em></p>
-        </div>
-        <p class="hi-mega" id="hiT3">unique experience and bespoke concept</p>
-      </div>
-      <div class="hi-grain" aria-hidden="true"></div>
-    </div>
-
-    <!-- ============================================================
-         CREDENTIALS — project data table
-         Caps label (left) + 50 vw table (right). Table cols 20 / 80.
-         Sits as the 2nd block on the page, immediately after the hero.
-         ============================================================ -->
-    <section class="intro" aria-label="Credentials">
-      <div class="intro__row">
-        <div class="intro__col intro__col--left">
-          <span class="caps">Credentials</span>
-        </div>
-        <div class="intro__col intro__col--right">
-          <dl class="info-table">
-            <div class="info-row">
-              <dt class="caps">Client</dt>
-              <dd class="text"><a class="info-client-link" href="https://www.vancleefarpels.com" target="_blank" rel="noopener"><span class="info-client-word"><span class="info-client-word__inner"><span class="info-client-word__row">Van Cleef &amp; Arpels</span><span class="info-client-word__row info-client-word__row--alt" aria-hidden="true"><span class="info-client-word__icon"><svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span><span>Van Cleef &amp; Arpels</span></span></span></span></a></dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Division</dt>
-              <dd class="text">Creative studio, Event bureau</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Format</dt>
-              <dd class="text">Gala dinner, High jewellery defile, Ballet-opera</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Location</dt>
-              <dd class="text">Pashkov House, Moscow</dd>
-            </div>
-            <div class="info-row">
-              <dt class="caps">Year</dt>
-              <dd class="text">2021</dd>
-            </div>
-          </dl>
+    <!-- ── 0. HERO — Interactive 3D dome ───────────────────────────────────
+         Vanilla Three.js dome (ported from /dome-vision). Tall section
+         (300 vh) with a sticky 100 vh stage so scroll maps to a 0→1 offset:
+           · Phase 1 (offset 0)      auto-spin, items + text fade in
+           · Phase 2 (0–0.5)         lock spin, rotate target to centre,
+                                     text fades 0.2→0.4
+           · Phase 3 (0.5–1)         target flattens + grows to fill screen
+         JS: dome.js (ES module).                                          -->
+    <section class="dome-hero" data-dome-hero aria-label="Studio intro" data-section-anchor="Intro">
+      <div class="dome-hero__sticky">
+        <canvas class="dome-hero__canvas" data-dome-canvas aria-hidden="true"></canvas>
+        <div class="dome-hero__text" data-dome-text>
+          <p class="caps dome-hero__eyebrow">Welcome to DAZZZ Universe</p>
+          <h1 class="dome-hero__title">
+            <span class="dome-hero__line"><span class="dome-hero__word">Physical</span> <span class="dome-hero__word">experiences</span></span>
+            <span class="dome-hero__line"><span class="dome-hero__word">for</span> <span class="dome-hero__word">global</span> <span class="dome-hero__word">brands</span></span>
+            <span class="dome-hero__line"><span class="dome-hero__word">worth</span> <span class="dome-hero__word">remembering</span></span>
+          </h1>
         </div>
       </div>
     </section>
 
-    <!-- ============================================================
-         VIDEO BLEED — full-viewport showreel
-         data-theme="ink" tells the nav-theme probe this is a dark
-         section so the menu colours flip while it's under the nav.
-         ============================================================ -->
-    <section class="video-bleed" aria-label="Showreel" data-theme="ink" data-video-bleed>
-      <video class="video-bleed__media"
-             src="assets/video/vca-1.mp4"
-             autoplay muted loop playsinline preload="auto"
-             aria-hidden="true"></video>
-    </section>
 
-    <!-- ============================================================
-         INTRO — "About the project"
-         Caps label (left) + narrative paragraphs (right, 70 vw).
-         ============================================================ -->
-    <section class="intro" aria-label="About the project">
-      <div class="intro__row">
-        <div class="intro__col intro__col--left">
-          <span class="caps">About the project</span>
-        </div>
-        <div class="intro__col intro__col--right">
-          <div class="intro__body">
-            <p class="text-large">
-              For the 245<sup>th</sup> season of the Bolshoi Theater, <em>Van Cleef &amp; Arpels</em> presented the premiere of the ballet-opera Zephyr and Flora, or Metamorphoses.
-            </p>
-            <p class="text-large">In 1817, the ballet Zephyr and Flora was staged at the Pashkov House, and 204 years later it was rethought and performed on the stage of the Pashkov House by the famous soloists of the Bolshoi Theater.</p>
-            <p class="text-large">Our Event Bureau team ensured the full-scale organization and seamless execution of the evening: from staging original ballet and opera performances to managing the 360° gala dinner production.</p>
-          </div>
-        </div>
+    <!-- ── Lead statement — large left-aligned intro ──────────────────────── -->
+    <section class="home-lead" aria-label="About" data-section-anchor="About">
+      <div class="home-lead__inner">
+        <span class="caps home-lead__eyebrow" data-reveal-fade>What we do</span>
+        <p class="text-large home-lead__text" data-lead-lineheight>
+          <span class="home-lead__brand">DAZZZ&nbsp;UNIVERSE</span> is a high-end creative force built on two decades
+          of relentless perfectionism. From Dubai to Milan, we transform complex briefs into
+          flawless realities for world-class luxury brands. No compromise, just state-of-the-art
+          execution.
+        </p>
       </div>
     </section>
 
-    <!-- ============================================================
-         HIGHLIGHTS — pinned horizontal scroll. Sits before the method
-         section so the viewer first experiences the 360° visual recap,
-         then dives into process cards.
-         ============================================================ -->
-    <section class="gallery" aria-label="Highlights" data-theme="ink">
 
-      <div class="gallery__pin" data-pin>
-        <div class="gallery__rail">
 
-          <!-- Opening title panel — dark, large serif HIGHLIGHTS -->
-          <div class="gallery__panel gallery__panel--text gallery__panel--hl">
-            <span class="hl-mark" aria-hidden="true"></span>
-            <div class="hl-title-row">
-              <h3 class="mega-h1 hl-title">Highlights</h3>
-              <span class="hl-rule" aria-hidden="true"></span>
+
+    <!-- ── 3. FEATURED PROJECTS ────────────────────────────────────────── -->
+    <section class="home-work" id="projects" aria-labelledby="home-work-h" data-section-anchor="Projects">
+      <div class="home-work__inner">
+        <header class="home-work__head">
+          <h2 class="home-work__heading" id="home-work-h">Selected projects</h2>
+          <!-- Custom dropdown filters — Client / Location / Format (single
+               select) and Deliverables (multi-select). Each trigger shows
+               its placeholder ("Client…") internally; clicking opens a
+               styled panel of options. Values mirror the case-study
+               credentials taxonomy. Visual only for now (no actual filter
+               logic against the cards). -->
+          <div class="home-work__filters" data-filter-bar role="group" aria-label="Filter projects">
+
+            <div class="filter" data-filter="client">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Client…">Client…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Client" hidden>
+                <button class="filter__option" type="button" role="option" data-value="">All clients</button>
+                <button class="filter__option" type="button" role="option" data-value="van-cleef-arpels">Van Cleef &amp; Arpels</button>
+                <button class="filter__option" type="button" role="option" data-value="bolshoi-theatre">Bolshoi Theatre</button>
+                <button class="filter__option" type="button" role="option" data-value="royal-opera-house">Royal Opera House</button>
+                <button class="filter__option" type="button" role="option" data-value="cartier">Cartier</button>
+                <button class="filter__option" type="button" role="option" data-value="mariinsky-theatre">Mariinsky Theatre</button>
+                <button class="filter__option" type="button" role="option" data-value="boucheron">Boucheron</button>
+                <button class="filter__option" type="button" role="option" data-value="hermes">Hermès</button>
+                <button class="filter__option" type="button" role="option" data-value="tiffany">Tiffany &amp; Co.</button>
+              </div>
             </div>
-            <p class="text">A 360° production&nbsp;— ballet, opera, scenography, and high jewellery brought into a single evening for the 245th season of the Bolshoi Theatre.</p>
+
+            <div class="filter" data-filter="location">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Location…">Location…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Location" hidden>
+                <button class="filter__option" type="button" role="option" data-value="">All locations</button>
+                <button class="filter__option" type="button" role="option" data-value="moscow">Moscow</button>
+                <button class="filter__option" type="button" role="option" data-value="paris">Paris</button>
+                <button class="filter__option" type="button" role="option" data-value="london">London</button>
+                <button class="filter__option" type="button" role="option" data-value="milan">Milan</button>
+                <button class="filter__option" type="button" role="option" data-value="dubai">Dubai</button>
+                <button class="filter__option" type="button" role="option" data-value="almaty">Almaty</button>
+                <button class="filter__option" type="button" role="option" data-value="new-york">New York</button>
+                <button class="filter__option" type="button" role="option" data-value="geneva">Geneva</button>
+              </div>
+            </div>
+
+            <div class="filter" data-filter="format">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Format…">Format…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Format" hidden>
+                <button class="filter__option" type="button" role="option" data-value="">All formats</button>
+                <button class="filter__option" type="button" role="option" data-value="gala-dinner">Gala dinner</button>
+                <button class="filter__option" type="button" role="option" data-value="high-jewellery-defile">High-jewellery defile</button>
+                <button class="filter__option" type="button" role="option" data-value="ballet-opera">Ballet-opera</button>
+                <button class="filter__option" type="button" role="option" data-value="immersive-experience">Immersive experience</button>
+                <button class="filter__option" type="button" role="option" data-value="brand-launch">Brand launch</button>
+                <button class="filter__option" type="button" role="option" data-value="cultural-experience">Cultural experience</button>
+                <button class="filter__option" type="button" role="option" data-value="bespoke-event">Bespoke event</button>
+              </div>
+            </div>
+
+            <div class="filter filter--multi" data-filter="deliverables" data-multi="true">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Deliverables…">Deliverables…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Deliverables" aria-multiselectable="true" hidden>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="creative-guidelines"><span>Creative guidelines</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="key-visual"><span>Key visual</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="print-materials"><span>Print materials</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="creative-direction"><span>Creative direction</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="graphic-design"><span>Graphic design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="scenography"><span>Scenography</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="visual-narrative"><span>Visual narrative</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="luxury-event"><span>Luxury event</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="luxury-dinner"><span>Luxury dinner</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="cultural-experience"><span>Cultural experience</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="art-direction"><span>Art direction</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="art"><span>Art</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="culture"><span>Culture</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="setup-design"><span>Setup design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="gala-dinner"><span>Gala dinner</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="defile"><span>Defile</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="hj-defile"><span>HJ defile</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="stage-design"><span>Stage design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="performance"><span>Performance</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="ballet"><span>Ballet</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="opera"><span>Opera</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="light-design"><span>Light design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="sound-design"><span>Sound design</span></label>
+                <div class="filter__panel-actions">
+                  <button class="filter__clear" type="button">Clear</button>
+                </div>
+              </div>
+            </div>
+
           </div>
+        </header>
 
-          <!-- 01 — gala interior, chandeliers, hall in candlelight -->
-          <figure class="gallery__panel gallery__panel--media">
-            <img src="assets/img/cases/vca-bolshoi/vca-1.png"
-                 alt="Gala dinner setting at Pashkov House under chandeliers"
-                 loading="lazy" decoding="async">
-            <figcaption class="caps">Pashkov Hall · gala interior</figcaption>
-          </figure>
+        <!-- 8 cards visible per page. data-home-work-grid is used by home.js
+             together with [data-load-more] for the load-more interaction. -->
+        <ul class="home-work__grid" data-home-work-grid>
+          <!-- 1. Hero project — En Coulisses (links to the case-study template) -->
+          <li class="home-work__card">
+            <a class="home-work__link" href="case--template.html" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Van Cleef &amp; Arpels</span><h3 class="mega-h2 home-work__title">En Coulisses</h3></div>
+            </a>
+          </li>
+          <!-- 2. Chanel Chance (replaces the previous Louis Vuitton — Carnival Nights) -->
+          <li class="home-work__card">
+            <a class="home-work__link" href="case--reduced-content.html" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Chanel</span><h3 class="mega-h2 home-work__title">Chance</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Cartier</span><h3 class="mega-h2 home-work__title">Cartier Art Dialogues</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Van Cleef &amp; Arpels</span><h3 class="mega-h2 home-work__title">Private dinner, Vienna State Opera</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Cartier</span><h3 class="mega-h2 home-work__title">[SUR]naturel</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Louis Vuitton</span><h3 class="mega-h2 home-work__title">Private dinner</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Chanel</span><h3 class="mega-h2 home-work__title">Parfume</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Cartier</span><h3 class="mega-h2 home-work__title">RED CLUB × Cartier</h3></div>
+            </a>
+          </li>
+        </ul>
 
-          <!-- Callout A — production scale (3 items, 2+1 layout) -->
-          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-3">
-            <div class="callout-col">
-              <div class="callout-item">
-                <span class="callout-num">150</span>
-                <span class="callout-label text">VIP guests at the official premiere</span>
-              </div>
-              <div class="callout-item">
-                <span class="callout-num">6 mo.</span>
-                <span class="callout-label text">of rehearsals across ballet, opera and defile</span>
-              </div>
-            </div>
-            <div class="callout-col">
-              <div class="callout-item">
-                <span class="callout-num">30 + 8</span>
-                <span class="callout-label text">Musicians and soloists on stage</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 02 — table close-up, candlelight + flowers -->
-          <figure class="gallery__panel gallery__panel--media">
-            <img src="assets/img/cases/vca-bolshoi/vca-8.png"
-                 alt="Banquet table close-up with crystal candelabras and florals"
-                 loading="lazy" decoding="async">
-            <figcaption class="caps">Garden of Eden · table set-up</figcaption>
-          </figure>
-
-          <!-- Callout B — scenography (3 items, 2+1 layout) -->
-          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-3">
-            <div class="callout-col">
-              <div class="callout-item">
-                <span class="callout-num">1.5 t</span>
-                <span class="callout-label text">of fresh flowers cut and arranged for the evening</span>
-              </div>
-              <div class="callout-item">
-                <span class="callout-num">1,380 m²</span>
-                <span class="callout-label text">of fabric draped for the scenography</span>
-              </div>
-            </div>
-            <div class="callout-col">
-              <div class="callout-item">
-                <span class="callout-quote">Garden of&nbsp;Eden</span>
-                <span class="callout-label text">the table set-up concept that anchored the room</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 03 — ballet stage, models in white dresses, candles in foreground -->
-          <figure class="gallery__panel gallery__panel--media">
-            <img src="assets/img/cases/vca-bolshoi/vca-9.png"
-                 alt="Ballet performance on stage with audience in foreground"
-                 loading="lazy" decoding="async">
-            <figcaption class="caps">Stage in the round · ballet-opera</figcaption>
-          </figure>
-
-          <!-- Callout C — stage & music (2 items, narrow) -->
-          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-2">
-            <div class="callout-col">
-              <div class="callout-item">
-                <span class="callout-num">50 min</span>
-                <span class="callout-label text">of original music — folklore motifs woven through electronic textures and live orchestra</span>
-              </div>
-              <div class="callout-item">
-                <span class="callout-num">2 stages</span>
-                <span class="callout-label text">A double-sided stage divided the hall: ballet-opera on one side, high jewellery defile on the other</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 04 — defile, two models in white with veils -->
-          <figure class="gallery__panel gallery__panel--media">
-            <img src="assets/img/cases/vca-bolshoi/vca-3.png"
-                 alt="Models in jewellery walking the defile in candlelight"
-                 loading="lazy" decoding="async">
-            <figcaption class="caps">Defile · high jewellery</figcaption>
-          </figure>
-
-          <!-- Callout D — defile (2 items, narrow) -->
-          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-2">
-            <div class="callout-col">
-              <div class="callout-item">
-                <span class="callout-num">107</span>
-                <span class="callout-label text">pieces of high jewellery presented in the defile</span>
-              </div>
-              <div class="callout-item">
-                <span class="callout-num">17</span>
-                <span class="callout-label text">models walked the show</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
+        <button class="home-work__loadmore" type="button" data-load-more>
+          <span>Load more</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>
+          </svg>
+        </button>
       </div>
     </section>
 
-    <!-- ============================================================
-         METHOD — stacked sticky cards (appears AFTER highlights).
-         Each method step is a full-viewport editorial card. Cards are
-         position: sticky and have an increasing z-index, so as the user
-         scrolls the next card slides up and covers the previous one
-         (which stays sticky underneath until released).
-         ============================================================ -->
-    <section class="method method--stack" aria-label="Our method">
 
-      <header class="method__header">
-        <span class="caps">Our method</span>
-      </header>
-
-      <article class="method-card" data-card-index="1">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">1</span>
-          <h3 class="method-card__title mega-h2">Concept&nbsp;— Defining the Framework</h3>
-          <p class="method-card__body text">We developed the creative concept from the ground up, establishing the intellectual and aesthetic foundation of the project.</p>
-        </div>
-        <div class="method-card__media method-card__media--2col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-1.png"
-                 alt="Pashkov Hall · gala interior" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-2.png"
-                 alt="Performers backstage in motion" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-      <article class="method-card" data-card-index="2">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">2</span>
-          <h3 class="method-card__title mega-h2">Reading the Space&nbsp;— Constraint as a Driver</h3>
-          <p class="method-card__body text">The venue became both a starting point and a challenge: a space with strict rules and limitations, yet filled with inspiration and grandeur. This required a precise and respectful approach, where constraints shaped the creative direction.</p>
-        </div>
-        <div class="method-card__media method-card__media--2col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-3.png"
-                 alt="Models in jewellery walking the defile" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-6.png"
-                 alt="Soloist in white, light streaks behind" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-      <article class="method-card" data-card-index="3">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">3</span>
-          <h3 class="method-card__title mega-h2">Scenography&nbsp;— Architecture as a Guide</h3>
-          <p class="method-card__body text">The purity of colour, the natural light of the atrium, and the clarity of architectural lines led to an intentionally ascetic scenography — a white canvas designed for speakers and broadcast.</p>
-        </div>
-        <div class="method-card__media method-card__media--3col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-4.png"
-                 alt="Ballerina mid-leap in candlelight" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-5.png"
-                 alt="Ballet rehearsal backstage" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-6.png"
-                 alt="Soloist in white, light streaks behind" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-      <article class="method-card" data-card-index="4">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">4</span>
-          <h3 class="method-card__title mega-h2">System Thinking&nbsp;— Designing for Dual Reality</h3>
-          <p class="method-card__body text">We created a full scenographic system for both live and online formats, anticipating how the space would function simultaneously on camera and in physical presence.</p>
-        </div>
-        <div class="method-card__media method-card__media--4col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-7.png"
-                 alt="Wide view of the staged environment" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-2.png"
-                 alt="Performers backstage in motion" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-11.png"
-                 alt="Models on a runway under projected baroque visuals" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-5.png"
-                 alt="Ballet rehearsal backstage" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-      <article class="method-card" data-card-index="5">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">5</span>
-          <h3 class="method-card__title mega-h2">Dramaturgy&nbsp;— Structuring Time and Attention</h3>
-          <p class="method-card__body text">We built the dialogue as a precise narrative arc, sustaining audience engagement throughout a five-hour broadcast.</p>
-        </div>
-        <div class="method-card__media method-card__media--2col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-8.png"
-                 alt="Banquet table close-up with crystal candelabras" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-9.png"
-                 alt="Ballet performance on stage with audience" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-      <article class="method-card" data-card-index="6">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">6</span>
-          <h3 class="method-card__title mega-h2">Visual Unity&nbsp;— One Language Across All Media</h3>
-          <p class="method-card__body text">All digital content — from openers to speaker streams — was conceived as a single aesthetic manifesto, ensuring a seamless dialogue between online and offline participants.</p>
-        </div>
-        <div class="method-card__media method-card__media--3col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-10.png"
-                 alt="Soloist in white gown, motion-blurred" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-4.png"
-                 alt="Ballerina mid-leap in candlelight" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-8.png"
-                 alt="Banquet table close-up with crystal candelabras" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-      <article class="method-card" data-card-index="7">
-        <div class="method-card__head">
-          <span class="method-card__num" aria-hidden="true">7</span>
-          <h3 class="method-card__title mega-h2">Experience Design&nbsp;— The Audience Journey</h3>
-          <p class="method-card__body text">The entire audience journey was constructed through our proprietary Method, where each moment is intentionally designed and conceptually grounded.</p>
-        </div>
-        <div class="method-card__media method-card__media--3col">
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-11.png"
-                 alt="Models on a runway under projected baroque visuals" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-12.png"
-                 alt="Defile finale tableau" loading="lazy" decoding="async">
-          </figure>
-          <figure class="method-card__img">
-            <img src="assets/img/cases/vca-bolshoi/vca-1.png"
-                 alt="Pashkov Hall · final glance" loading="lazy" decoding="async">
-          </figure>
-        </div>
-      </article>
-
-    </section>
-
-    <!-- ============================================================
-         TAGS — keywords describing the project's craft & themes
-         Full-bleed pill list, flex-wraps across rows.
-         ============================================================ -->
-    <section class="tags" aria-label="Project tags">
-      <ul class="tags__list">
-        <li><span class="tag">Creative guidelines</span></li>
-        <li><span class="tag">Key visual</span></li>
-        <li><span class="tag">Print materials</span></li>
-        <li><span class="tag">Creative direction</span></li>
-        <li><span class="tag">Graphic design</span></li>
-        <li><span class="tag">Scenography</span></li>
-        <li><span class="tag">Visual narrative</span></li>
-        <li><span class="tag">Luxury event</span></li>
-        <li><span class="tag">Luxury dinner</span></li>
-        <li><span class="tag">Cultural experience</span></li>
-        <li><span class="tag">Art direction</span></li>
-        <li><span class="tag">Art</span></li>
-        <li><span class="tag">Culture</span></li>
-        <li><span class="tag">Setup design</span></li>
-        <li><span class="tag">Gala dinner</span></li>
-        <li><span class="tag">Defile</span></li>
-        <li><span class="tag">HJ defile</span></li>
-        <li><span class="tag">Stage design</span></li>
-        <li><span class="tag">Performance</span></li>
-        <li><span class="tag">Ballet</span></li>
-        <li><span class="tag">Opera</span></li>
-        <li><span class="tag">Light design</span></li>
-        <li><span class="tag">Sound design</span></li>
-      </ul>
-    </section>
-
-    <!-- ============================================================
-         ACCENT MARK — 48×48 accent-blue square divider between tags
-         and related. 48px vertical breathing on each side.
-         ============================================================ -->
-    <section class="accent-mark" aria-hidden="true">
-      <span class="accent-mark__square"></span>
-    </section>
-
-    <!-- ============================================================
-         RELATED PROJECTS — pinned horizontal scroll. Sits last in the
-         case-study flow, immediately above the footer.
-         ============================================================ -->
-    <section class="related" aria-label="Related projects" data-pin-related>
-      <header class="related__header">
-        <h2 class="mega-h1 related__title">
-          <span class="related__title-text">Related &amp; Similar</span>
-          <span class="related__title-rule" aria-hidden="true"></span>
-          <em class="related__title-italic">Projects</em>
-        </h2>
-      </header>
-
-      <div class="related__rail">
-        <a class="related__card" href="#" data-related-card
-           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-cartier-1.jpg"
-           data-hover-img="assets/img/cases/_related-cases-thumbs/thumb-cartier-1-hover.jpg">
-          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-cartier-1.jpg')"></div>
-          <span class="related__card-meta">Cartier</span>
-          <h3 class="related__card-title">Cartier Art<br>Dialogues</h3>
-        </a>
-
-        <a class="related__card" href="#" data-related-card
-           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-cartier-2.jpg"
-           data-hover-img="assets/img/cases/_related-cases-thumbs/thumb-cartier-2-hover.jpg">
-          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-cartier-2.jpg')"></div>
-          <span class="related__card-meta">Cartier</span>
-          <h3 class="related__card-title">Private dinner for clients at the Vienna State Opera.</h3>
-        </a>
-
-        <a class="related__card" href="#" data-related-card
-           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-vca-1.jpg"
-           data-hover-img="assets/img/cases/_related-cases-thumbs/thumb-vca-1-1.jpg">
-          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-vca-1.jpg')"></div>
-          <span class="related__card-meta">Van Cleef &amp; Arpels</span>
-          <h3 class="related__card-title">En Coulisses</h3>
-        </a>
-
-      </div>
-    </section>
-
-    <!-- credits       → Pass 4 -->
-    <!-- "D" mark      → Pass 4 -->
   </main>
 
-  <!-- ============================================================
-       FOOTER — accent (electric blue) panel. Three-row structure:
-        1) hairline rule
-        2) tagline + addresses + social links (3 columns)
-        3) Off-canvas DAZZZ UNIVERSE wordmark — letters slide back into
-           place on hover (per-letter GSAP).
-       ============================================================ -->
-  <footer class="footer" aria-label="Site footer">
+
+  <!-- ── Footer (re-used) ─────────────────────────────────────────────── -->
+  <footer class="footer" aria-label="Site footer" data-section-anchor="Footer">
     <div class="footer__inner">
       <div class="footer__rule" aria-hidden="true"></div>
-
       <div class="footer__row">
-        <!-- col 1 — tagline + button pair (Schedule a call + email ghost) -->
         <div class="footer__col footer__col--lead">
           <p class="footer__tagline">Brands inspire&nbsp;us,<br>we inspire&nbsp;brands</p>
           <div class="footer__buttons">
             <a class="footer__cta" href="#">Schedule a call</a>
             <a class="footer__cta footer__cta--ghost" href="mailto:welcome@dazzzuniverse.com" data-ghost-cta>
               <span class="footer__cta-label">welcome@dazzzuniverse.com</span>
-              <svg class="footer__cta-stroke" aria-hidden="true">
-                <path></path>
-              </svg>
+              <svg class="footer__cta-stroke" aria-hidden="true"><path></path></svg>
             </a>
           </div>
         </div>
-
-        <!-- col 2 — addresses -->
         <address class="footer__col footer__col--addresses">
           <div class="footer__address" data-city-reveal>
             <span class="footer__city"><span class="footer__city-inner">DUBAI</span></span>
@@ -775,32 +386,27 @@
             <span class="footer__addr-line">Almaty, Medeu District, Abay Ave, 23</span>
           </div>
         </address>
-
-        <!-- col 3 — social -->
         <ul class="footer__col footer__col--social">
           <li><a class="footer__social-link" href="#">Instagram</a></li>
           <li><a class="footer__social-link" href="#">Linked In</a></li>
           <li><a class="footer__social-link" href="#">Vimeo</a></li>
         </ul>
       </div>
-
-      <!-- Letter-composed wordmark — JS injects 13 individual letter SVGs
-           (1.svg–12.svg + 14.svg) sized so their natural widths sum to
-           100 vw exactly. Default: letters touch (no spacing). On hover
-           the line gets scaleX(0.7) while each letter gets scaleX(1/0.7),
-           so adjacent letters overlap by 30 % of average width without
-           any horizontal distortion of the glyphs themselves. -->
       <div class="footer__mark" data-footer-mark aria-hidden="true"></div>
     </div>
   </footer>
 
-  <!-- GSAP core + plugins (sync, run in order). -->
+  <!-- GSAP + plugins -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 
-  <!-- main.js is a classic script: deterministic order after CDN scripts above. -->
-  <script src="main.js?v=20260525-70"></script>
+  <!-- Shared site behaviour (nav, menu, lang banner, footer mark) -->
+  <script src="main.js?v=20260529-140"></script>
+  <!-- Home-only behaviour (hero slider, project hover, scroll reveals) -->
+  <script src="home.js?v=1"></script>
+  <!-- Interactive 3D dome hero (vanilla Three.js, ES module) -->
+  <script type="module" src="dome.js?v=1"></script>
 </body>
 </html>

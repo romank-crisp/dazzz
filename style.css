@@ -8,7 +8,7 @@
   --ink:     #0F0E0C;       /* warm off-black */
   --cream:   #EFEAE2;       /* warm cream — page + nav background */
   --oxblood: #a545ff;       /* violet accent (cursor + nav hover) */
-  --accent:  #0E1FD8;       /* electric blue accent (footer + brand mark) */
+  --accent:  #9AC5C4;       /* muted teal accent (footer + brand mark) */
 
   --ink-55:  rgb(15 14 12 / 0.55);
   --cream-55:rgb(255 255 255 / 0.55);
@@ -28,7 +28,7 @@
   --ff-sans:    "Instrument Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
 
   /* Body baseline (24 px target). Set on <body>, not <html>, to keep 1rem = 16px. */
-  --fs-body:     clamp(18px, 1.67vw, 24px);
+  --fs-body:     24px;                         /* fixed body baseline */
 
   /* — Type scale (two Serif steps + Sans body scale) ─────────────────────── */
   --fs-serif-display: clamp(56px, 7.91vw, 114px);  /* 114px CAPS  — large header */
@@ -36,8 +36,9 @@
 
   /* Body text (Instrument Sans) */
   --fs-text-lg: clamp(20px, 1.85vw, 28px);
-  --fs-text-md: clamp(18px, 1.67vw, 24px);    /* matches --fs-body */
+  --fs-text-md: 24px;                          /* matches --fs-body */
   --fs-text-sm: clamp(13px, 1vw,    16px);
+  --fs-small:   16px;                          /* fixed — sidebar/meta text */
 
   /* CAPS / eyebrow — fixed at 13 px globally for consistent label scale */
   --fs-caps:     13px;
@@ -53,6 +54,7 @@
   --dur-title:   1.2s;       /* hero title char stagger total */
   --dur-prose:   0.6s;       /* synopsis word stagger */
   --dur-hover:   0.4s;       /* generic hover */
+  --dur-press:   0.12s;      /* tactile micro-feedback on :active (skill: 100–150ms) */
   --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);          /* expo.out approx */
   --ease-inout:  cubic-bezier(0.65, 0, 0.35, 1);         /* power3.inOut */
 }
@@ -131,6 +133,43 @@ html, body, * { cursor: none; }
   border-bottom: 12px solid transparent;
 }
 
+/* ── Circular rotating type around the play cursor ─────────────────────
+   The <svg> sits outside the disc, sized larger than the cursor itself
+   via inset:-32px. Visible only while [data-mode="play"] is set; the
+   animation spins clockwise. */
+.cursor__ring {
+  position: absolute;
+  inset: -32px;
+  width: 148px;
+  height: 148px;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition: opacity 0.25s var(--ease-out);
+  /* Disabled rotation by default — turned on once the play state engages. */
+  animation: cursor-ring-spin 9s linear infinite;
+  animation-play-state: paused;
+}
+.cursor[data-mode="play"] .cursor__ring {
+  opacity: 1;
+  animation-play-state: running;
+}
+.cursor__ring-text {
+  fill: var(--accent);
+  font-family: var(--ff-sans);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+@keyframes cursor-ring-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor__ring { animation: none; }
+}
+
 /* Global text-selection highlight — accent on cream text. */
 ::selection      { background: var(--accent); color: var(--cream); }
 ::-moz-selection { background: var(--accent); color: var(--cream); }
@@ -155,6 +194,161 @@ html {
 body {
   min-height: 100vh;
   overflow-x: clip;
+}
+
+/* ── Global content cap — 1800px max width, centered.
+   Applies to: hero, intros, video, method, tags, related.
+   Gallery and footer are excluded (they bleed full-viewport). */
+#heroIntro,
+.intro,
+.video-bleed,
+.method,
+.tags,
+.related {
+  max-width: 1800px;
+  margin-inline: auto;
+}
+
+/* The nav stretches full viewport width — its inner content can still
+   align to the 1800px column via its grid + padding. */
+.site-nav { width: 100%; }
+
+/* ── 2-COL case-study layout ───────────────────────────────────────
+   Main scroll content (video, about, highlights, method, related)
+   flows in the wide left column; credentials sit pinned in a
+   narrow right sidebar that stays in view while the left column
+   scrolls. Below 900px the grid collapses to single column and
+   the sidebar drops to static flow. */
+.page-cols {
+  max-width: 1800px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: 70% 20%;
+  gap: 10%;
+  align-items: start;
+  padding: 0 clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+}
+.page-cols__main { min-width: 0; }
+/* Uniform 96px vertical rhythm between every block in the left column. The
+   highlights block keeps its JS negative margin-bottom (to cancel the empty
+   space under the scaled card); that collapses with this 96px so the gap to
+   "Our Method" still resolves to 96px. */
+.page-cols__main > * + * { margin-top: 96px; }
+/* Sidebar taller than the viewport (tags push it long): stick to the
+   BOTTOM. It scrolls with the page until its bottom edge reaches the
+   viewport bottom, then pins there — so the tags are never clipped.
+   No max-height / internal scroll (that was cutting the tag list). */
+.page-cols__sidebar {
+  position: sticky;
+  top: 32px;          /* fallback; JS overwrites with computed value */
+  align-self: start;
+}
+
+/* Credentials variant — strips the standalone .intro chrome so the
+   table sits flush in the sidebar. */
+.intro--sidebar {
+  padding: 0;
+  max-width: none;
+  margin-inline: 0;
+  border-top: 1px solid var(--rule);
+}
+.intro--sidebar .info-table { width: 100%; gap: 0; }
+.intro--sidebar .info-row {
+  grid-template-columns: 1fr;
+  gap: 12px;            /* dt → dd: was ~14px, −20%, multiple of 4 */
+  padding: 24px 0;      /* block T/B: was ~32px, −25%, multiple of 4 */
+}
+/* First row: 30px gap from the top rule to the caption, matching the
+   "About the project" head spacing so the two columns align. */
+.intro--sidebar .info-row:first-child { padding-top: 30px; }
+.intro--sidebar .info-row dd.text {
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+/* Inline link for credentials rows — gradient underline draws in
+   left-to-right on hover, small chevron fades in alongside.
+   Works on inline / multi-line text (Deliverables wraps across lines). */
+.info-link {
+  color: inherit;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition:
+    background-size var(--dur-hover) var(--ease-out),
+    color           var(--dur-hover) var(--ease-out);
+}
+.info-link:hover,
+.info-link:focus-visible {
+  color: var(--accent);
+  background-size: 100% 1px;
+}
+.info-link__arrow {
+  width: 0.7em;
+  height: 0.7em;
+  display: inline-block;
+  margin-left: 0.3em;
+  vertical-align: baseline;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition:
+    opacity   var(--dur-hover) var(--ease-out),
+    transform var(--dur-hover) var(--ease-out);
+}
+.info-link:hover .info-link__arrow,
+.info-link:focus-visible .info-link__arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Tag list — Deliverables row in the credentials sidebar.
+   Each item is its own chip; flex-wraps with 16 px horizontal gap. */
+.info-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 10px;
+}
+.info-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  font-family: var(--ff-sans);
+  font-size: 18px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    border-color     var(--dur-hover) var(--ease-out),
+    color            var(--dur-hover) var(--ease-out);
+}
+.info-tag:hover,
+.info-tag:focus-visible {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .page-cols {
+    grid-template-columns: 1fr;
+    padding: 0;
+  }
+  .page-cols__sidebar {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
 }
 
 img, video {
@@ -219,18 +413,19 @@ button {
 }
 
 /* — Body text (Instrument Sans) ───────────────────────────────────────── */
-.text-large, .text, .text-small {
+.text-large, .text, .small, .text-small {
   font-family: var(--ff-sans);
   font-weight: 400;
   color: var(--ink);
   margin: 0;
 }
 .text-large { font-size: var(--fs-text-lg); line-height: 1.4;  }
-.text       { font-size: var(--fs-text-md); line-height: 1.45; }
+.text       { font-size: var(--fs-text-md); line-height: 1.5;  }
+.small      { font-size: var(--fs-small);   line-height: 1.5;  }
 .text-small { font-size: var(--fs-text-sm); line-height: 1.5;  color: var(--ink-55); }
 
-.text-large em, .text em, .text-small em,
-.text-large i, .text i, .text-small i {
+.text-large em, .text em, .small em, .text-small em,
+.text-large i, .text i, .small i, .text-small i {
   font-family: var(--ff-serif);   /* inline italic switches to serif */
   font-style: italic;
 }
@@ -251,7 +446,8 @@ button {
 [data-theme="ink"] .mega-h1,
 [data-theme="ink"] .mega-h2,
 [data-theme="ink"] .text-large,
-[data-theme="ink"] .text {
+[data-theme="ink"] .text,
+[data-theme="ink"] .small {
   color: var(--cream);
 }
 [data-theme="ink"] .text-small { color: var(--cream-55); }
@@ -318,18 +514,21 @@ html:not([data-ready]) .split-char { opacity: 0; }
   top: 0;
   z-index: 50;
   width: 100%;
-  background: var(--cream);
+  background: #ffffff;          /* full-bleed white surface */
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  column-gap: 0;
-  align-items: center;          /* centre everything against the DAZZZ logo */
-  padding-top:    clamp(40px, 4.57vw, 66px);
-  padding-bottom: clamp(40px, 4.57vw, 66px);
-  padding-left:   clamp(20px, 2.85vw, 41px);
-  padding-right:  clamp(20px, 2.85vw, 41px);
+  grid-template-columns: 1fr auto 1fr;     /* logo • links (centred) • burger */
+  align-items: center;
+  padding-top:    clamp(28px, 3vw, 44px);
+  padding-bottom: clamp(28px, 3vw, 44px);
+  /* Side padding centres the content within an 1800px column while the
+     white background still spans the full viewport width. */
+  padding-left:   max(clamp(20px, 2.85vw, 41px), calc((100vw - 1800px) / 2 + clamp(20px, 2.85vw, 41px)));
+  padding-right:  max(clamp(20px, 2.85vw, 41px), calc((100vw - 1800px) / 2 + clamp(20px, 2.85vw, 41px)));
+  transform: translateY(0);
   transition:
     padding-top    0.55s var(--ease-out),
-    padding-bottom 0.55s var(--ease-out);
+    padding-bottom 0.55s var(--ease-out),
+    transform      0.45s var(--ease-out);
 }
 
 /* Compact state — set by JS once scrollY > threshold.
@@ -338,6 +537,11 @@ html:not([data-ready]) .split-char { opacity: 0; }
 .site-nav[data-scrolled="true"] {
   padding-top:    clamp(14px, 1.6vw, 22px);
   padding-bottom: clamp(14px, 1.6vw, 22px);
+}
+
+/* Hidden state — slide off-screen on scroll-down. Restored on scroll-up. */
+.site-nav[data-hidden="true"] {
+  transform: translateY(-100%);
 }
 
 /* ─── Descriptor — "Creative Studio / & Event Buro" ────────── */
@@ -353,12 +557,11 @@ html:not([data-ready]) .split-char { opacity: 0; }
   color: var(--ink);
 }
 
-/* ─── Logo (per-letter SVG assembly — DAZZZ stacked over UNIVERSE) ───── */
+/* ─── Logo (per-letter SVG assembly — single DAZZZ row) ─────────────── */
 .site-nav__logo {
-  grid-column: 3 / span 2;
+  justify-self: start;
   display: flex;
   align-items: center;
-  justify-content: center;
 }
 .site-nav__wordmark.logo-mark {
   display: inline-flex;
@@ -432,11 +635,6 @@ html:not([data-ready]) .split-char { opacity: 0; }
   transition-delay: calc((7 - var(--i, 0)) * 110ms);
 }
 
-/* Dark-theme: invert letters (SVG fills are accent blue → flip to white). */
-body[data-nav-theme="dark"] .logo-mark__letter {
-  filter: brightness(0) invert(1);
-}
-
 /* a11y-only label. */
 .visually-hidden {
   position: absolute;
@@ -447,44 +645,26 @@ body[data-nav-theme="dark"] .logo-mark__letter {
   white-space: nowrap;
 }
 
-/* ─── Nav link groups (About/Work, Clients/Awards, Contact) ─── */
-.site-nav__group {
+/* ─── Primary nav row — 5 single-line uppercase links ──────────────── */
+.site-nav__links {
+  justify-self: center;
   display: flex;
-  flex-direction: column;
-  gap: clamp(12px, 1.2vw, 17px);
-}
-.site-nav__group--about    { grid-column: 6 / span 2; }
-.site-nav__group--clients  { grid-column: 8 / span 2; }
-.site-nav__group--contact  { grid-column: 10 / span 2; }
-
-/* Contact has one link; add a phantom flex item so the group is the same
-   total height as the two-link groups — keeps "Contact us" perfectly level
-   with "About" / "Clients" under the nav's align-items: center.
-   The link rows are wrapped in .nav-word with height: 1.15em (the mask
-   wrapper for the hover effect), so the phantom must match 1.15em — using
-   the bare font-size is 3 px short and pulls Contact us down ~1.7 px. */
-.site-nav__group--contact::after,
-.site-nav__lang::after {
-  content: '';
-  display: block;
-  font-size: clamp(16px, 1.58vw, 23px);   /* anchor 1em to the link size */
-  height: 1.15em;                         /* match .nav-word wrapper height */
+  align-items: center;
+  gap: clamp(20px, 3vw, 56px);
 }
 
-/* ─── Shared link style ─────────────────────────────────────── */
+/* ─── Shared link style ─────────────────────────────────────────────── */
 .site-nav__link {
-  display: inline-block;          /* atomic block so the whole link stays on one line */
+  display: inline-block;
   font-family: var(--ff-sans);
-  font-size: clamp(16px, 1.58vw, 23px);
-  font-weight: 400;
+  font-size: clamp(13px, 1.05vw, 17px);
+  font-weight: 600;
   line-height: 1;
-  color: var(--accent);          /* electric-blue brand voice in default state */
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
-}
-.site-nav__descriptor,
-.site-nav__lang {
-  color: var(--accent);
 }
 
 /* ─── Word-mask hover (Awwwards-style) ───────────────────────────
@@ -541,11 +721,7 @@ body[data-nav-theme="dark"] .logo-mark__letter {
 .site-nav__link:focus-visible .nav-word__inner {
   transform: translateY(-50%);
 }
-/* Scale-up of each word on hover, staggered word-by-word. */
-.site-nav__link:hover .nav-word,
-.site-nav__link:focus-visible .nav-word {
-  transform: scale(1.12);
-}
+/* No font-size scaling on hover — the word-mask alt row still swaps in. */
 
 @media (prefers-reduced-motion: reduce) {
   .nav-word, .nav-word__inner { transition: none; }
@@ -718,7 +894,7 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 
 /* ─── Language switcher ─────────────────────────────────────── */
 .site-nav__lang {
-  grid-column: 12 / span 1;
+  grid-column: 11 / span 1;
   justify-self: end;
   display: flex;
   flex-direction: column;
@@ -726,6 +902,98 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   align-items: flex-end;
 }
 .site-nav__link--muted { opacity: 0.3; }
+
+/* ─── Burger button (Lucide menu ↔ x crossfade) ─────────────────────── */
+/* Right-side action cluster: globe + burger sit together at the nav's end. */
+.site-nav__actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 14px);
+}
+.site-nav__globe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: none;
+  color: var(--ink);
+  transition: color 0.25s var(--ease-out);
+}
+.site-nav__globe:hover { color: var(--accent); }
+.site-nav__burger {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: none;
+  color: var(--ink);
+}
+.site-nav__burger-icons {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  display: block;
+  pointer-events: none;
+}
+.site-nav__burger-icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: inherit;
+  transition:
+    opacity   0.3s  var(--ease-out),
+    transform 0.45s var(--ease-out);
+  will-change: opacity, transform;
+}
+.site-nav__burger-icon--close {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.7);
+}
+body[data-menu-open="true"] .site-nav__burger-icon--open {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.7);
+}
+body[data-menu-open="true"] .site-nav__burger-icon--close {
+  opacity: 1;
+  transform: rotate(0) scale(1);
+}
+/* When menu is open, hide the primary nav row so only logo + burger
+   remain visible. visibility (no transition) avoids restart-loops
+   caused by the syncNavHeight ResizeObserver. */
+/* Opacity of the individual links is animated (staggered) by GSAP in
+   runMenuOverlay; here we only kill pointer events while the menu is open. */
+body[data-menu-open="true"] .site-nav .site-nav__links {
+  pointer-events: none;
+}
+
+/* ─── Dark-theme nav (over data-theme="ink" sections) ──────────────────
+   The probe in runNavBehavior() sets body[data-nav-theme="dark"] whenever
+   the element under the nav is inside an [data-theme="ink"] section
+   (gallery, highlights, footer hero, etc.). Restore the contrast flip so
+   the nav reads cleanly over dark content. */
+body[data-nav-theme="dark"] .site-nav            { background: transparent; }
+body[data-nav-theme="dark"] .site-nav__link      { color: var(--cream); }
+body[data-nav-theme="dark"] .site-nav__burger,
+body[data-nav-theme="dark"] .site-nav__globe     { color: var(--cream); }
+/* Logo SVG fills are accent-blue; brightness(0)+invert(1) flips them to
+   white — no yellow cast from inverting blue. */
+body[data-nav-theme="dark"] .site-nav__wordmark  { filter: brightness(0) invert(1); }
+
+/* When the menu is open the surface returns to white regardless of the
+   page section underneath, so the logo + burger come back to ink. */
+body[data-menu-open="true"] .site-nav__wordmark { filter: none; }
+body[data-menu-open="true"] .site-nav__burger,
+body[data-menu-open="true"] .site-nav__globe   { color: var(--ink); }
 
 /* ─── Responsive collapse ───────────────────────────────────── */
 @media (max-width: 860px) {
@@ -737,8 +1005,301 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   .site-nav__descriptor { flex: 1 1 auto; }
   .site-nav__logo       { flex: 0 0 auto; margin-top: 0; }
   .site-nav__wordmark   { font-size: 56px; }
+  /* Hide the desktop primary nav row on mobile — navigation moves to the
+     burger menu. (Legacy .site-nav__group / .site-nav__lang are gone but
+     kept here as belt-and-braces in case any branch re-introduces them.) */
   .site-nav__group,
-  .site-nav__lang       { display: none; }  /* mobile menu: Pass 4 */
+  .site-nav__lang,
+  .site-nav__links      { display: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   LANGUAGE BANNER — temporary top bar (new visitors / globe toggle)
+   Fixed above the nav (z-index 60). When shown, the sticky nav is pushed
+   down by the banner height so both stay visible.
+   --------------------------------------------------------------------------- */
+.lang-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background: var(--ink);
+  color: var(--cream);
+  transform: translateY(-100%);
+  transition: transform 0.45s var(--ease-out);
+  will-change: transform;
+}
+body[data-lang-banner="true"] .lang-banner { transform: translateY(0); }
+/* Push the sticky nav below the banner while it's visible. */
+body[data-lang-banner="true"] .site-nav { top: var(--lang-banner-h, 56px); }
+
+.lang-banner__inner {
+  position: relative;            /* anchor the absolutely-placed close button */
+  display: flex;
+  align-items: center;
+  justify-content: center;       /* centre the message + dropdown */
+  gap: clamp(16px, 2vw, 32px);
+  padding: 14px clamp(56px, 6vw, 80px);  /* room so centred content clears the close button */
+  max-width: 1800px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+.lang-banner__title {
+  margin: 0;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 400;
+  color: var(--cream);
+}
+.lang-banner__title strong { font-weight: 600; }
+
+.lang-banner__field {
+  display: inline-flex;
+}
+.lang-banner__select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  color: var(--cream);
+  border: 1px solid rgba(239, 234, 226, 0.4);
+  border-radius: 4px;
+  padding: 8px 34px 8px 12px;
+  min-width: 220px;            /* ~2× the natural "English" width */
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  cursor: pointer;
+  /* chevron */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23EFEAE2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.lang-banner__select option { color: var(--ink); }
+
+.lang-banner__close {
+  position: absolute;
+  right: clamp(16px, 2.85vw, 44px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--cream);
+  transition: opacity 0.2s var(--ease-out);
+}
+.lang-banner__close:hover { opacity: 0.7; }
+
+/* ---------------------------------------------------------------------------
+   SITE MENU — full-screen overlay
+   z-index 45 sits below the sticky nav (50) so the nav bar with ✕ always
+   shows above the overlay. GSAP drives yPercent for open/close.
+   --------------------------------------------------------------------------- */
+
+.site-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  /* Full-bleed white surface (matches the nav bg); the inner content is
+     capped to 1800px so it lines up with the rest of the page. */
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  pointer-events: none;   /* GSAP + body class enable this on open */
+  will-change: clip-path;
+}
+body[data-menu-open="true"] .site-menu {
+  pointer-events: auto;
+}
+
+/* Inner: padding-top must clear the sticky nav height.
+   --nav-h is set by JS (syncNavHeight) on every resize. */
+.site-menu__inner {
+  flex: 1;
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  padding:
+    calc(var(--nav-h, 180px) + clamp(24px, 2.5vw, 40px))  /* top: nav + gap */
+    clamp(40px, 5.7vw, 82px)                                /* right: 2× page gutter */
+    clamp(40px, 4vw, 60px)                                  /* bottom */
+    clamp(40px, 5.7vw, 82px);                               /* left: 2× page gutter */
+  gap: clamp(40px, 5vw, 72px);
+  box-sizing: border-box;
+}
+
+/* Two-column body */
+.site-menu__body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 5vw, 80px);
+  align-items: start;
+}
+
+/* Left column */
+.site-menu__col--lead {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 3vw, 48px);
+}
+
+.site-menu__heading {
+  font-family: var(--ff-serif);
+  font-size: var(--fs-serif-display);
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.05;
+  color: var(--ink);
+  margin: 0;
+}
+
+.site-menu__addresses {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vw, 28px);
+}
+.site-menu__address {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.site-menu__city {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+}
+.site-menu__addr {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 400;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.site-menu__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  font-size: var(--fs-text-sm);
+  padding: clamp(14px, 1.5vw, 20px) 22px;
+  align-self: flex-start;
+}
+.site-menu__whatsapp svg { flex-shrink: 0; }
+
+/* Right column — form */
+.site-menu__col--form {
+  display: flex;
+  flex-direction: column;
+}
+.site-menu__form {
+  display: flex;
+  flex-direction: column;
+}
+.site-menu__field {
+  border-bottom: 1px solid rgba(15, 14, 12, 0.2);
+}
+.site-menu__input {
+  display: block;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: clamp(14px, 1.6vw, 22px) 0;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-md);
+  font-weight: 400;
+  color: var(--ink);
+  outline: none;
+}
+.site-menu__input::placeholder {
+  color: var(--ink-55);
+}
+.site-menu__input:focus-visible {
+  outline: none;
+}
+.site-menu__field:focus-within {
+  border-bottom-color: var(--accent);
+}
+
+.site-menu__submit {
+  margin-top: clamp(24px, 2.5vw, 40px);
+  background: var(--accent);
+  color: var(--ink);
+  border: 0;
+  padding: clamp(14px, 1.5vw, 20px) clamp(24px, 2.5vw, 36px);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: none;
+  width: 100%;
+}
+
+/* Social row */
+.site-menu__social {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(32px, 5vw, 80px);
+  padding-top: clamp(24px, 3vw, 48px);
+  border-top: 1px solid rgba(15, 14, 12, 0.15);
+}
+/* Mask wrapper: clips the link while it slides up from below — the same
+   yPercent: 110 → 0 reveal pattern used for the footer city names. */
+.site-menu__social-mask {
+  display: inline-block;
+  overflow: hidden;
+  line-height: 1.15;
+  vertical-align: bottom;
+}
+.site-menu__social-link {
+  display: inline-block;
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: var(--fs-serif-italic);
+  font-weight: 400;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+.site-menu__social-link:hover {
+  color: var(--accent);
+}
+
+/* ── Reveal-element initial states ───────────────────────────────────
+   Hidden by default; the GSAP timeline animates them in when the
+   overlay opens, then resets on close. Using CSS-defined initial state
+   guarantees no flash-of-content before GSAP runs. */
+.site-menu__reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  will-change: transform, opacity;
+}
+.site-menu__social-inner {
+  /* yPercent: 110 = below the mask edge by a little extra so descenders
+     ("g") are fully tucked in. Set via JS for GSAP control. */
+  transform: translateY(110%);
+  display: inline-block;
 }
 
 /* ---------------------------------------------------------------------------
@@ -855,8 +1416,27 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   background: var(--cream);
   color: var(--ink);
   width: 100%;
-  padding: clamp(40px, 4.7vw, 68px) clamp(20px, 2.85vw, 41px);
+  padding: clamp(40px, 4.7vw, 68px) 0;
   box-sizing: border-box;
+}
+/* In the 2-col layout both blocks must align flush on the top rule, so the
+   section top padding is removed here (overrides the .intro shorthand above,
+   which otherwise re-adds it and pushes the two top lines 63px out of sync). */
+.intro--stacked,
+.intro--sidebar { padding-top: 0; }
+
+/* Stacked variant — caption header above, body spans full column. */
+.intro--stacked .intro__head {
+  border-top: 1px solid var(--rule);
+  padding-top: 30px;
+}
+/* Block (not inline-block) so the caption has no line-box leading above it —
+   matches the sidebar caption so both gaps below the rule are an even 30px. */
+.intro--stacked .intro__head .caps { display: block; }
+.intro--stacked .intro__body--full {
+  width: 100%;
+  max-width: none;
+  margin-top: 12px;   /* eyebrow → content: matches credentials info-row gap */
 }
 
 /* — Title row: "En Coulisse" ───── "Immersive" ──────────────────── */
@@ -1007,13 +1587,13 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 
 .video-bleed {
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 80vh;
   background: var(--ink);
   overflow: hidden;
 }
-@supports (height: 100svh) {
-  .video-bleed { height: 100svh; }
+@supports (height: 80svh) {
+  .video-bleed { height: 80svh; }
 }
 .video-bleed__media {
   width: 100%;
@@ -1137,32 +1717,36 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 
 .method {
   background: var(--cream);
-  padding-top: 10vh;           /* total gap to About/Synopsis content above */
+  padding-top: 0;              /* spacing handled by .page-cols__main rhythm */
 }
 .method--stack {
   position: relative;
   z-index: 1;                  /* stacking context above .gallery */
 }
 .method__header {
-  display: flex;
-  align-items: center;
-  padding: clamp(20px, 1.8vw, 28px) clamp(20px, 2.85vw, 41px);
+  display: block;
+  padding: 30px 0 12px;               /* no L/R padding — eyebrow flush with block edge */
+  border-top: 1px solid var(--rule);
   background: var(--cream);
   position: static;
 }
+.method__header .caps { display: block; }
 
 .method-card {
   position: sticky;
   top: 0;
   height: 100vh;
   background: var(--cream);
-  padding: clamp(48px, 5vw, 96px) clamp(20px, 2.85vw, 41px);
+  padding: 100px clamp(20px, 2.85vw, 41px) 24px;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: clamp(40px, 5vw, 90px);
-  border-top: 1px solid var(--rule);
+  gap: 96px;
+  /* border-top removed — no second rule line after the eyebrow */
   overflow: hidden;
 }
+
+/* Separator between cards — not between the "Our method" header and card 1 */
+.method-card + .method-card { border-top: 1px solid var(--rule); }
 
 /* Increasing z-index so card N+1 paints on top of card N. */
 .method-card[data-card-index="1"] { z-index: 1; }
@@ -1173,56 +1757,59 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 .method-card[data-card-index="6"] { z-index: 6; }
 .method-card[data-card-index="7"] { z-index: 7; }
 
-/* 3-col layout: title | number | body — the number now sits in flow,
-   centred between the two text columns instead of floating as a
-   decorative background flourish. */
+/* 2-cell layout: number (left, 300px) | content wrapper (right, 1fr) */
 .method-card__head {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: clamp(40px, 5vw, 80px);
-  align-items: center;
+  grid-template-columns: 300px 1fr;
+  column-gap: 24px;
+  align-items: start;
   position: relative;
 }
-.method-card__num {
-  position: static;                          /* in-flow — was absolute */
+.method-card__content {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
+  gap: 64px;
+}
+.method-card__num {
+  justify-self: start;
+  align-self: start;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
   font-family: var(--ff-serif);
   font-style: italic;
-  font-size: clamp(140px, 16vw, 260px);     /* trimmed slightly so flow sits comfortably */
+  font-size: clamp(180px, 21vw, 330px);  /* 50% larger than previous 120–220px */
   line-height: 1;
   color: var(--accent);
   pointer-events: none;
   user-select: none;
   white-space: nowrap;
-  z-index: 1;                                /* in front of card surfaces */
-  overflow: hidden;
-  padding: 0.25em 0.1em;
-  margin: -0.25em -0.1em;
+  overflow: visible;           /* let wide glyph breathe — card overflow:hidden clips edges */
+  order: unset;
+  transform: translateY(-20px);
 }
 .method-card__num__inner {
   display: inline-block;
   will-change: transform;
 }
 
-/* Visual order: title (1) → number (2) → body (3) without rewriting
-   the markup of all 7 cards. The number still comes first in the DOM
-   but renders between title and body via `order`. */
 .method-card__title {
+  grid-column: 2;
+  grid-row: 1;
   position: relative;
   z-index: 1;
   margin: 0;
-  max-width: 18ch;
-  order: 1;
+  max-width: none;
+  order: unset;
 }
-.method-card__num   { order: 2; }
 .method-card__body {
+  grid-column: 2;
+  grid-row: 2;
   position: relative;
   z-index: 1;
   margin: 0;
-  max-width: 52ch;
-  order: 3;
+  max-width: none;
+  order: unset;
 }
 
 .method-card__media {
@@ -1233,7 +1820,6 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 }
 .method-card__media--2col { grid-template-columns: 1fr 1fr; }
 .method-card__media--3col { grid-template-columns: 1fr 1.5fr 1fr; }
-.method-card__media--4col { grid-template-columns: 1fr 1fr 1fr 1fr; }
 
 .method-card__img {
   margin: 0;
@@ -1254,8 +1840,7 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   .method-card { padding: clamp(28px, 6vw, 48px) clamp(16px, 4vw, 28px); }
   .method-card__head { grid-template-columns: 1fr; gap: clamp(20px, 4vw, 32px); }
   .method-card__media--2col,
-  .method-card__media--3col,
-  .method-card__media--4col { grid-template-columns: 1fr; }
+  .method-card__media--3col { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1273,6 +1858,12 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   padding: 0;
   display: grid;
   gap: clamp(4rem, 7vw, 7rem);
+  /* The highlights live inside the 70% left column of .page-cols, but the
+     pinned panel must zoom to the FULL viewport (100vw × 100vh), not the
+     column. Break the section out to viewport width; JS sets margin-left to
+     offset the off-center column so the left edge lands at viewport x:0.
+     body has overflow-x: clip, so no horizontal scrollbar appears. */
+  width: 100vw;
 }
 
 /* ─── RELATED PROJECTS — pinned horizontal scroll ────────────────
@@ -1408,6 +1999,8 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   display: flex;
   align-items: center;
   gap: clamp(20px, 2.5vw, 40px);
+  font-family: var(--ff-serif);
+  font-size: 50px;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -1426,12 +2019,12 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   transform: translateY(-0.04em);
 }
 .related__rail {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);     /* 2×2 grid of project cards */
   gap: clamp(16px, 2vw, 32px);
   padding: 0 clamp(20px, 2.85vw, 41px);     /* matches page L/R rhythm */
-  width: 100vw;
+  width: 100%;                               /* contained to the left column */
   box-sizing: border-box;
-  align-items: stretch;
 }
 .related__mark {
   display: inline-block;
@@ -1443,11 +2036,10 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 .related__card {
   position: relative;
   display: block;
-  flex: 1 1 0;
-  min-width: 0;                 /* allow flex to shrink card down evenly */
-  height: clamp(420px, 50vh, 620px);
+  min-width: 0;                 /* allow grid track to shrink evenly */
+  height: clamp(340px, 40vh, 500px);
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 0;             /* sharp corners */
   text-decoration: none;
   isolation: isolate;
   cursor: none;                 /* maintain custom-cursor regime */
@@ -1482,16 +2074,18 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   margin: 0;
   z-index: 3;
   font-family: var(--ff-serif);
-  font-size: var(--fs-serif-italic);   /* italic header — 50px */
+  font-size: var(--fs-serif-italic);   /* serif header — 50px */
   font-weight: 400;
-  font-style: italic;
+  font-style: normal;
   line-height: 1.05;
   color: var(--cream);
 }
 
-/* Hover affordance — image zooms a touch. WebGL hover transition (if any)
-   is added by JS for cards with [data-hover-img]. */
-.related__card:hover .related__card-img { transform: translate3d(0, 0, 0) scale(1.08); }
+/* Hover-zoom CSS removed — the WebGL Slice Mask shader (related-slice.js)
+   handles its own 10 % zoom in parallel with the slice cascade. Adding a
+   CSS scale here would compound and read as "zoom snap, then slice play".
+   Keep the image stable; the shader owns the motion. */
+.related__card .related__card-img { transform: none !important; }
 
 /* Canvas overlay added by JS for cards with [data-hover-img] — covers the
    bg image and animates a displacement-based crossfade to the hover image. */
@@ -1529,8 +2123,8 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 }
 .accent-mark__square {
   display: block;
-  width: 48px;
-  height: 48px;
+  width: 24px;
+  height: 24px;
   background: var(--accent);
 }
 .tags__list {
@@ -1609,6 +2203,34 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   .gallery-arrow { cursor: auto; }
 }
 
+/* ─── Highlights horizontal scroll progress — accent fill across the bottom
+   of the viewport during the expanded (pinned) gallery scroll. Visibility
+   toggled via .gallery-progress--visible alongside the close button. ──── */
+.gallery-progress {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 10px;
+  z-index: 200;
+  background: rgba(239, 234, 226, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-out);
+}
+.gallery-progress--visible {
+  opacity: 1;
+}
+.gallery-progress__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
+}
+
 .gallery__eyebrow {
   padding: 0 var(--gutter);
 }
@@ -1650,15 +2272,37 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 @media (max-width: 899px) { .gallery__pair-wide { transform: none; } }
 .gallery__pair img { width: 100%; height: 100%; object-fit: cover; }
 
-/* Pinned horizontal scroll. The container is 100vh, the rail is set to a
-   computed pixel width by JS so ScrollTrigger can pin-and-scrub. */
+/* Pinned horizontal scroll. The pin stays a true 100vh box (NEVER scaled) so
+   ScrollTrigger measures its real height for the pin start/end + spacer. The
+   scale/zoom is applied to the inner .gallery__stage instead — scaling the pin
+   itself corrupts ScrollTrigger's measurements (it reads the scaled box) and
+   makes the block jump at the animation start. */
 .gallery__pin {
   position: relative;
+  width: 100%;              /* = 100vw via the full-bleed .gallery */
   height: 100vh;
+  overflow: hidden;
+  margin-top: 0;             /* margins set by JS (centred-card rhythm) */
+  z-index: 5;                /* above the sticky credentials sidebar */
+  /* The pin is an invisible measuring box; its empty top/bottom can overlap
+     neighbouring blocks via the negative margins, so it must not eat clicks. */
+  pointer-events: none;
+}
+@supports (height: 100svh) { .gallery__pin { height: 100svh; } }
+
+/* The visible "card": dark panel that JS scales (transform-origin 0% 50% =
+   left edge / vertical centre) from the column-width resting size up to the
+   full viewport, then back. Lives inside the unscaled pin so its transform
+   never touches ScrollTrigger's measurements. */
+.gallery__stage {
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #1d1c1a;      /* warm anthracite — matches hl-panel */
   color: var(--cream);
-  margin-top: clamp(2rem, 4vw, 4rem);
+  transform-origin: 0% 50%;
+  will-change: transform;
+  pointer-events: auto;     /* re-enable interaction on the visible card */
 }
 
 .gallery__rail {
@@ -1767,11 +2411,11 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   font-family: var(--ff-serif);
   font-weight: 400;
   font-style: normal;
-  font-size: var(--fs-serif-display);      /* 114px display — large header */
+  font-size: 130px;
   text-transform: uppercase;
   line-height: 0.9;
   letter-spacing: -0.03em;
-  color: var(--cream);                     /* light on dark gallery */
+  color: var(--accent);                    /* accent numbers on dark gallery */
   white-space: nowrap;
 }
 
@@ -1779,10 +2423,10 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   font-family: var(--ff-serif);
   font-style: italic;
   font-weight: 400;
-  font-size: var(--fs-serif-italic);       /* 50px italic header */
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-  color: var(--cream);
+  font-size: 130px;
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  color: var(--accent);
 }
 
 /* callout-label is kept only for colour; typography comes from .text */
@@ -1839,18 +2483,20 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 .footer {
   position: relative;
   width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
   background: var(--cream);
   color: var(--ink);
   overflow: hidden;
 }
 .footer__inner {
-  padding: clamp(40px, 4.7vw, 68px) clamp(20px, 2.85vw, 41px) 0;
+  padding: clamp(40px, 4.7vw, 68px) clamp(20px, 2.85vw, 41px) 0 44px;
   box-sizing: border-box;
 }
 .footer__rule {
   width: 100%;
   height: 0;
-  border-top: 1px solid var(--accent);
+  border-top: 1px solid var(--ink);
   margin-bottom: clamp(40px, 4.5vw, 68px);
 }
 .footer__row {
@@ -1865,7 +2511,7 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   display: flex;
   flex-direction: column;
 }
-.footer__col--lead { gap: clamp(28px, 3vw, 48px); }
+.footer__col--lead { gap: clamp(28px, 3vw, 48px); padding-left: 18px; }
 
 /* Button pair — Schedule a call (solid) + email (ghost) sit side-by-side
    with 36px spacing per spec. */
@@ -1883,14 +2529,14 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   font-size: var(--fs-serif-italic);   /* 50px italic header */
   font-weight: 400;
   line-height: 1.05;
-  color: var(--accent);
+  color: var(--ink);
 }
 .footer__cta {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent);
+  background: var(--ink);
   border: none;
   color: var(--cream);
   font-family: var(--ff-sans);
@@ -1900,9 +2546,11 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   padding: clamp(12px, 1.1vw, 18px) clamp(28px, 2.4vw, 36px);
   text-decoration: none;
   border-radius: 2px;
-  transition: opacity var(--dur-hover) var(--ease-out);
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    color            var(--dur-hover) var(--ease-out);
 }
-.footer__cta:hover { opacity: 0.85; }
+.footer__cta:hover { background-color: var(--accent); }
 
 /* Ghost variant — transparent background. On hover, an SVG <rect> draws the
    stroke around the button perimeter (GSAP animates stroke-dashoffset from
@@ -1910,9 +2558,13 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 .footer__cta--ghost {
   position: relative;
   background: transparent;
+  color: var(--ink);
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.footer__cta--ghost:hover {
+  background-color: transparent;   /* stop the solid-cta bg from kicking in */
   color: var(--accent);
 }
-.footer__cta--ghost:hover { opacity: 1; }
 .footer__cta-label { position: relative; z-index: 1; }
 
 .footer__cta-stroke {
@@ -1925,10 +2577,12 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
 }
 .footer__cta-stroke path {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--ink);
   stroke-width: 1.5;
+  transition: stroke var(--dur-hover) var(--ease-out);
   /* dasharray + dashoffset are set in JS once the path is sized to the button. */
 }
+.footer__cta--ghost:hover .footer__cta-stroke path { stroke: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .footer__cta--ghost:hover .footer__cta-stroke path { stroke-dashoffset: 0 !important; }
 }
@@ -1985,9 +2639,14 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   font-weight: 400;
   font-size: var(--fs-serif-italic);   /* 50px italic — same as every other italic header */
   line-height: 1.05;
-  color: var(--accent);
+  color: var(--ink);
   text-decoration: none;
   padding-bottom: 0.08em;               /* room for the underline pseudo */
+  transition: color var(--dur-hover) var(--ease-out);
+}
+.footer__social-link:hover,
+.footer__social-link:focus-visible {
+  color: var(--accent);
 }
 /* Hover — animated underline scales in from the left. */
 .footer__social-link::after {
@@ -2024,21 +2683,20 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
    average width without any horizontal distortion. */
 .footer__mark {
   position: relative;
-  width: 100vw;
+  width: 100%;
   overflow: hidden;
   user-select: none;
-  /* Break out of .footer__inner's horizontal padding so the clipper
-     spans the full viewport edge-to-edge. */
-  margin-left:  calc(50% - 50vw);
-  margin-right: calc(50% - 50vw);
+  /* Stay inside .footer__inner's padded content box (no bleed) so the
+     hover expansion can never cross the page max-width. */
 }
 .footer__mark-line {
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-  width: 75vw;                 /* halved from 150vw (lets dazz! at 50%) */
+  width: 75%;                  /* expands to 100% of the content box on hover */
   margin-left: 0;
-  height: var(--mark-h, 14vw); /* halved fallback from 28vw */
+  padding-left: 0;             /* already aligned to the content left edge */
+  height: var(--mark-h, 220px);
   transform-origin: left bottom;
   transition: transform 0.7s var(--ease-out);
   will-change: transform;
@@ -2073,3 +2731,856 @@ body[data-nav-theme="dark"] .site-nav__lang-close {
   }
   .footer__col--social { align-items: flex-start; text-align: left; }
 }
+
+
+/* ===========================================================================
+   HOME PAGE — sections
+   Hero slider · Positioning · Featured projects · Contacts
+   All within the existing token system (mega-h1, mega-h2, caps, --ink, --cream,
+   --accent, page gutter, 1800px max-width).
+   =========================================================================== */
+
+/* ── Common helpers ──────────────────────────────────────────────────────── */
+.home-section { position: relative; }
+.home-section__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(80px, 9vw, 140px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+}
+
+/* Word-stagger reveal — wrappers injected by home.js */
+.reveal-word        { display: inline-block; overflow: hidden; line-height: 1.05; vertical-align: bottom; }
+.reveal-word__inner { display: inline-block; will-change: transform; }
+
+
+/* ── Lead statement — left-aligned intro paragraph (Instrument Sans) ────── */
+.home-lead { background: var(--cream); }
+.home-lead__inner {
+  width: 100%;
+  max-width: 1800px;
+  min-height: 70vh;
+  margin-inline: auto;
+  padding: clamp(72px, 8vw, 128px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* Eyebrow above the statement. */
+.home-lead__eyebrow {
+  display: block;
+  margin: 0 0 clamp(20px, 2vw, 36px);
+  color: var(--ink-55);
+}
+/* Paragraph uses .text-large (sans). Here we only set the measure, weight
+   and resting line-height; the scroll scrub in home.js animates lineHeight. */
+.home-lead__text {
+  margin: 0;
+  max-width: 70vw;            /* statement spans most of the viewport */
+  text-align: left;
+  font-family: var(--ff-sans);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.home-lead__brand {
+  font-family: var(--ff-serif);
+  font-weight: 400;
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .home-lead__text { max-width: none; }
+}
+
+
+/* ── 1. HERO SLIDER ─────────────────────────────────────────────────────── */
+.home-hero {
+  position: relative;
+  height: 100vh;
+  margin-top: calc(var(--nav-h, 0px) * -1);
+  background: var(--ink);
+  overflow: hidden;
+  isolation: isolate;
+}
+@supports (height: 100svh) { .home-hero { height: 100svh; } }
+
+.home-hero__viewport { position: absolute; inset: 0; }
+
+.home-hero__slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+  opacity: 0;                              /* GSAP toggles via autoAlpha */
+  visibility: hidden;
+}
+.home-hero__media {
+  position: absolute; inset: 0;
+  overflow: hidden;
+}
+.home-hero__media img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* Solid-colour placeholder filling a slide (colour via inline --ph). */
+.home-hero__placeholder {
+  position: absolute; inset: 0;
+  background: var(--ph, var(--ink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-hero__ph-label {
+  color: rgba(239, 234, 226, 0.55);
+  font-size: var(--fs-caps);
+}
+.home-hero__overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(15,14,12,0.55) 0%, rgba(15,14,12,0.10) 45%, transparent 70%);
+  pointer-events: none;
+}
+
+.home-hero__content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding:
+    0
+    clamp(20px, 2.85vw, 41px)
+    clamp(72px, 8vw, 120px)
+    clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  color: var(--cream);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.6vw, 28px);
+}
+.home-hero__client { color: rgba(239,234,226,0.78); }
+.home-hero__title {
+  color: var(--cream);
+  font-size: clamp(56px, 10vw, 168px);     /* same scale as the case hero */
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-transform: none;
+}
+.home-hero__title em { font-style: italic; }
+
+/* Centred play button — only on the first (showreel) slide */
+.home-hero__play {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(76px, 7vw, 108px);
+  height: clamp(76px, 7vw, 108px);
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(239,234,226,0.4);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--cream);
+  display: grid; place-items: center;
+  cursor: none;
+  z-index: 3;
+  transition: background 0.25s var(--ease-out), transform 0.35s var(--ease-out);
+}
+.home-hero__play:hover {
+  background: rgba(239,234,226,0.22);
+  transform: translate(-50%, -50%) scale(1.05);
+}
+.home-hero__play svg { margin-left: 4px; }   /* optical centre of play triangle */
+
+/* Controls + counter — bottom-right cluster */
+.home-hero__ui {
+  position: absolute;
+  bottom: clamp(28px, 3vw, 56px);
+  right:  clamp(20px, 2.85vw, 41px);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2vw, 40px);
+  color: var(--cream);
+}
+.home-hero__counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(239,234,226,0.78);
+  font-feature-settings: "tnum";
+}
+.home-hero__counter-sep { opacity: 0.5; }
+.home-hero__controls { display: inline-flex; gap: 4px; }
+.home-hero__nav {
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  background: none;
+  border: 1px solid rgba(239,234,226,0.3);
+  border-radius: 50%;
+  color: var(--cream);
+  cursor: none;
+  transition: background 0.25s var(--ease-out), border-color 0.25s var(--ease-out);
+}
+.home-hero__nav:hover { background: rgba(239,234,226,0.14); border-color: rgba(239,234,226,0.6); }
+
+
+/* ── 2. POSITIONING ─────────────────────────────────────────────────────── */
+.home-positioning { background: var(--cream); }
+.home-positioning__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(80px, 9vw, 140px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(40px, 6vw, 120px);
+  align-items: start;
+}
+.home-positioning__manifesto {
+  margin: 0;
+  max-width: 14ch;
+  color: var(--ink);
+}
+.home-positioning__divisions {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(28px, 3vw, 48px);
+}
+.home-positioning__division {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: clamp(16px, 2vw, 32px);
+  row-gap: 10px;
+  padding: clamp(20px, 2vw, 32px) 0;
+  border-top: 1px solid rgba(15,14,12,0.18);
+  text-decoration: none;
+  color: var(--ink);
+  align-items: start;
+  transition: color 0.25s var(--ease-out);
+}
+.home-positioning__division:last-child { border-bottom: 1px solid rgba(15,14,12,0.18); }
+.home-positioning__division > .caps  { grid-column: 1; grid-row: 1; }
+.home-positioning__division > .text  { grid-column: 1; grid-row: 2; max-width: 36ch; }
+.home-positioning__division > .home-positioning__arrow { grid-column: 2; grid-row: 1 / span 2; align-self: center; transition: transform 0.35s var(--ease-out); }
+.home-positioning__division:hover { color: var(--accent); }
+.home-positioning__division:hover .home-positioning__arrow { transform: translateX(10px); }
+
+@media (max-width: 860px) {
+  .home-positioning__inner { grid-template-columns: 1fr; }
+  .home-positioning__manifesto { max-width: none; }
+}
+
+
+/* ── 3. FEATURED PROJECTS ──────────────────────────────────────────────── */
+.home-work { background: var(--cream); }
+.home-work__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(40px, 4vw, 60px) clamp(20px, 2.85vw, 41px) clamp(80px, 8vw, 120px);
+  box-sizing: border-box;
+}
+
+.home-work__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(20px, 2vw, 40px);
+  margin-bottom: clamp(28px, 3vw, 48px);
+}
+.home-work__head h2 { margin: 0; }
+/* "Selected projects" — 50px serif, uppercase (not italic). */
+.home-work__heading {
+  font-family: var(--ff-serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: var(--fs-serif-italic);     /* clamp(28px, 3.5vw, 50px) */
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+/* ── Filter dropdowns (Client / Location / Format / Deliverables) ───────
+   Custom dropdown components — square (sharp-corner) triggers with
+   internal placeholder labels and a fully styled options panel. Multi-
+   select variant (Deliverables) uses checkboxes that stay open while
+   the user picks several values. */
+.home-work__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+}
+
+.filter {
+  position: relative;
+  min-width: 240px;       /* +20 % vs. the previous 200 px baseline */
+}
+
+.filter__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid rgba(15, 14, 12, 0.25);
+  border-radius: 2px;                     /* "square" — minimal rounding */
+  color: var(--ink);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background   0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    color        0.2s var(--ease-out);
+}
+.filter__trigger:hover { border-color: var(--ink); }
+.filter__trigger[aria-expanded="true"] { border-color: var(--ink); background: rgba(15, 14, 12, 0.04); }
+
+.filter__label {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Placeholder state — slightly muted until the user picks a value. */
+.filter__label:not(.is-selected) { color: var(--ink-55); }
+
+.filter__chevron {
+  flex: 0 0 auto;
+  transition: transform 0.25s var(--ease-out);
+}
+.filter__trigger[aria-expanded="true"] .filter__chevron { transform: rotate(180deg); }
+
+/* ─── Panel ─── */
+.filter__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-width: 320px;
+  /* ~6 options visible (each ~40 px + 6 px panel pad). With 7+ options the
+     panel begins to scroll internally — the slim custom scrollbar shows
+     there's more below. */
+  max-height: 252px;
+  overflow-y: auto;
+  z-index: 20;
+  background: #ffffff;
+  border: 1px solid rgba(15, 14, 12, 0.18);
+  border-radius: 2px;
+  box-shadow: 0 12px 32px rgba(15, 14, 12, 0.12);
+  /* Hidden by default — display only restored when JS removes [hidden].
+     `display: flex` on a [hidden] element WOULD override the UA default
+     (display: none) — keep the layout properties under :not([hidden]). */
+  flex-direction: column;
+  padding: 6px;
+}
+.filter__panel:not([hidden]) { display: flex; }
+.filter__panel[hidden]       { display: none !important; }
+.filter__panel::-webkit-scrollbar       { width: 6px; }
+.filter__panel::-webkit-scrollbar-thumb { background: rgba(15, 14, 12, 0.18); border-radius: 3px; }
+
+/* ─── Options ─── */
+.filter__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 400;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+.filter__option:hover          { background: rgba(15, 14, 12, 0.06); }
+/* Selected (single) — accent background, cream text. Marked !important
+   to guarantee it wins against the `button { background: none }` reset
+   and any other cascade noise. */
+.filter__option.is-selected,
+.filter__option.is-selected:hover {
+  background: var(--accent) !important;
+  color: var(--cream) !important;
+  font-weight: 500;
+}
+
+/* ─── Multi-select option with checkbox ─── */
+.filter__option--check {
+  cursor: pointer;
+}
+.filter__option--check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid rgba(15, 14, 12, 0.35);
+  border-radius: 2px;
+  background: #ffffff;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
+}
+.filter__option--check input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  transform: scale(0);
+  background: currentColor;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+  transition: transform 0.15s var(--ease-out);
+}
+.filter__option--check input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--cream);
+}
+.filter__option--check input[type="checkbox"]:checked::before { transform: scale(1); }
+.filter__option--check:hover { background: rgba(15, 14, 12, 0.06); }
+/* Checked-row tint — same accent family, cream text, so the row reads as
+   "selected" alongside the accent-filled checkbox. */
+.filter__option--check:has(input[type="checkbox"]:checked),
+.filter__option--check:has(input[type="checkbox"]:checked):hover {
+  background: var(--accent) !important;
+  color: var(--cream) !important;
+}
+/* Inside an accent-tinted row, restore the white-bordered checkbox look so
+   the check mark still has contrast. */
+.filter__option--check:has(input[type="checkbox"]:checked) input[type="checkbox"] {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: var(--accent);
+}
+.filter__option--check:has(input[type="checkbox"]:checked) input[type="checkbox"]::before {
+  background: var(--accent);
+}
+.filter__option--check input[type="checkbox"]:checked ~ span { font-weight: 500; }
+
+/* ─── Panel footer for multi (clear button) ─── */
+.filter__panel-actions {
+  margin-top: 4px;
+  padding: 6px 4px 2px;
+  border-top: 1px solid rgba(15, 14, 12, 0.10);
+  display: flex;
+  justify-content: flex-end;
+}
+.filter__clear {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  background: none;
+  border: 0;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out);
+}
+.filter__clear:hover { color: var(--accent); }
+
+.home-work__grid {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(24px, 3vw, 56px);
+}
+.home-work__card { position: relative; }
+.home-work__link {
+  display: grid;
+  grid-template-rows: auto auto;
+  gap: clamp(16px, 1.5vw, 24px);
+  text-decoration: none;
+  color: var(--ink);
+}
+.home-work__media {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 7 / 5;
+  overflow: hidden;
+  background: rgba(15,14,12,0.06);
+  border-radius: 4px;
+  /* Placeholder layout — centre the "Image or Video" label. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: transform 0.7s var(--ease-out);
+}
+.home-work__media img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  will-change: transform;
+  transition: transform 0.7s var(--ease-out);
+}
+/* Placeholder label inside a project-card media box. */
+.home-work__ph-label {
+  color: var(--ink-55);
+  font-size: var(--fs-caps);
+  pointer-events: none;
+}
+/* Scale the whole media box on hover (works with both <img> and placeholder). */
+.home-work__link:hover .home-work__media { transform: scale(1.03); }
+.home-work__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.45s var(--ease-out);
+}
+.home-work__link:hover .home-work__meta { transform: translateX(8px); }
+.home-work__title { margin: 0; color: var(--ink); }
+
+.home-work__viewall {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(40px, 5vw, 72px);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-md);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out), gap 0.3s var(--ease-out);
+}
+.home-work__viewall:hover { color: var(--accent); gap: 16px; }
+
+/* Load more — centred, outlined button below the 8-card grid. Clicking it
+   reveals the next batch (8 more). Set as max-content so it sits centred
+   under the grid rather than stretching across. */
+.home-work__loadmore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: clamp(40px, 5vw, 72px) auto 0;
+  padding: 14px 28px;
+  background: transparent;
+  border: 1px solid rgba(15, 14, 12, 0.25);
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: none;
+  transition:
+    background  0.25s var(--ease-out),
+    color       0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+.home-work__loadmore:hover {
+  background: var(--ink);
+  color: var(--cream);
+  border-color: var(--ink);
+}
+.home-work__loadmore[hidden] { display: none; }
+
+@media (max-width: 860px) {
+  .home-work__grid { grid-template-columns: 1fr; }
+  .home-work__head { flex-direction: column; align-items: flex-start; }
+}
+
+
+/* ── 4. CONTACTS ───────────────────────────────────────────────────────── */
+.home-contact {
+  background: var(--ink);
+  color: var(--cream);
+}
+.home-contact__inner {
+  width: 100%;
+  max-width: 1800px;
+  margin-inline: auto;
+  padding: clamp(96px, 11vw, 160px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(56px, 6vw, 96px);
+}
+
+.home-contact__email {
+  margin: 0;
+  color: var(--cream);
+  text-transform: none;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+  font-size: clamp(48px, 7vw, 128px);
+  line-height: 1;
+  transition: color 0.3s var(--ease-out);
+}
+.home-contact__email:hover { color: var(--accent); }
+
+.home-contact__people {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(48px, 6vw, 120px);
+  text-align: left;
+}
+.home-contact__person {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-contact__person .caps  { color: rgba(239,234,226,0.55); }
+.home-contact__person .text  { color: var(--cream); margin: 0; }
+
+.home-contact__social {
+  list-style: none;
+  margin: 0; padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(28px, 3vw, 56px);
+}
+.home-contact__social a {
+  font-family: var(--ff-serif);
+  font-style: italic;
+  font-size: var(--fs-serif-italic);
+  color: var(--cream);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+.home-contact__social a:hover { color: var(--accent); }
+
+.home-contact__addresses {
+  color: rgba(239,234,226,0.55);
+}
+
+@media (max-width: 720px) {
+  .home-contact__people { grid-template-columns: 1fr; }
+}
+
+
+/* ===========================================================================
+   HOME HERO — Interactive 3D dome (dome.js)
+   Tall section (300 vh) gives the scroll-driven 0→1 offset room to play the
+   three dome phases. A sticky 100 vh stage holds the WebGL canvas + the
+   foreground headline. Cream background shows through the transparent canvas.
+   =========================================================================== */
+.dome-hero {
+  position: relative;
+  height: 300vh;                              /* scroll length = 3 "pages" */
+  margin-top: calc(var(--nav-h, 0px) * -1);
+  background: var(--cream);
+  isolation: isolate;
+}
+.dome-hero__sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+}
+@supports (height: 100svh) { .dome-hero__sticky { height: 100svh; } }
+
+/* WebGL canvas — fills the sticky stage, sits behind the headline. */
+.dome-hero__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 1;
+}
+
+/* Foreground headline — centred over the dome, non-interactive, fades out
+   on scroll (opacity driven by dome.js). */
+.dome-hero__text {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 clamp(20px, 5vw, 80px);
+  pointer-events: none;
+  will-change: opacity;
+}
+/* Eyebrow above the headline — same caps treatment as index.html's hero. */
+.dome-hero__eyebrow {
+  margin: 0 0 clamp(16px, 1.8vw, 28px);
+  color: var(--ink-55);
+}
+.dome-hero__title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--ff-serif);
+  font-weight: 400;
+  font-size: clamp(30px, 4.2vw, 72px);
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+/* Each line is its own mask row; keep its words on one line (the three-line
+   break is authored in the markup). Words slide up inside it on load. */
+.dome-hero__line {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dome-hero__word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 720px) {
+  .dome-hero__title { font-size: clamp(26px, 7.5vw, 44px); max-width: 16ch; }
+}
+
+
+/* ===========================================================================
+   VIDEO-BLEED FULLSCREEN PLAYER
+   Injected at runtime by runVideoBleedPlayer() in main.js. The <section>
+   stays in place; this overlay is a sibling at the body root, scaled via a
+   FLIP transform from the section's rect to inset:0 on open, reversed on
+   close. Z-index 200 sits above the nav (50) and any menu overlay (45).
+   =========================================================================== */
+.video-player {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  cursor: default;
+}
+.video-player__media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Chrome layer — sits over the video; only the buttons + timeline catch
+   pointer events. */
+.video-player__chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.video-player__chrome > .video-player__top,
+.video-player__chrome > .video-player__bottom { pointer-events: auto; }
+
+.video-player__top {
+  position: absolute;
+  top:   clamp(16px, 2vw, 32px);
+  right: clamp(16px, 2vw, 32px);
+  display: flex;
+  gap: 10px;
+}
+.video-player__bottom {
+  position: absolute;
+  left:   clamp(16px, 2vw, 32px);
+  right:  clamp(16px, 2vw, 32px);
+  bottom: clamp(16px, 2vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Circular glassy icon buttons (mute, close, play/pause). Same chrome,
+   different SVG inside. */
+.video-player__btn {
+  width: 44px; height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 14, 12, 0.45);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(239, 234, 226, 0.22);
+  border-radius: 999px;
+  color: var(--cream);
+  cursor: pointer;
+  transition: background 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
+}
+.video-player__btn:hover {
+  background: rgba(15, 14, 12, 0.65);
+  border-color: rgba(239, 234, 226, 0.45);
+}
+.video-player__btn svg { display: block; }
+
+/* Play / pause + mute / unmute toggle their two icons via data attributes
+   so we don't need to swap markup on each tap. */
+.video-player__btn .ico-pause,
+.video-player__btn[data-state="playing"] .ico-play   { display: none; }
+.video-player__btn[data-state="playing"] .ico-pause  { display: block; }
+.video-player__btn .ico-mute,
+.video-player__btn[data-muted="true"] .ico-sound     { display: none; }
+.video-player__btn[data-muted="true"] .ico-mute      { display: block; }
+
+/* Slim accent-on-cream timeline. */
+.video-player__timeline {
+  flex: 1 1 auto;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  /* Accent fills the played portion; cream-tinted at low alpha for the
+     remaining track so it still reads on dark video imagery. */
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--p, 0%),
+    rgba(239, 234, 226, 0.28) var(--p, 0%),
+    rgba(239, 234, 226, 0.28) 100%
+  );
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+.video-player__timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 0 2px rgba(15, 14, 12, 0.45);
+}
+.video-player__timeline::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 0;
+  cursor: pointer;
+}
+
+/* Lock body scroll while the player is open. JS adds .has-video-player on
+   <body>; nothing else needs to know about the state. */
+body.has-video-player { overflow: hidden; }

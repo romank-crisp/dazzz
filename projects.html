@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DAZZZ — Projects</title>
+  <meta name="description" content="Selected projects — immersive experiences and physical events for world-class luxury brands.">
+
+  <link rel="icon" type="image/png" href="assets/img/fav.png?v=2">
+  <link rel="apple-touch-icon" href="assets/img/fav.png?v=2">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap">
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
+
+  <link rel="stylesheet" href="style.css?v=20260529-152">
+
+  <script>
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
+  </script>
+
+  <style>
+    body[data-hero-active="true"] .site-nav__links {
+      opacity: 1 !important; transform: none !important;
+      visibility: visible !important; pointer-events: auto !important;
+    }
+  </style>
+
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+</head>
+<body data-theme="white" data-hero-active="false" data-nav-theme="light">
+
+  <!-- ── Language banner (re-used) ────────────────────────────────────── -->
+  <aside class="lang-banner" data-lang-banner aria-hidden="true">
+    <div class="lang-banner__inner">
+      <p class="lang-banner__title">Your language is <strong data-lang-current>English</strong>. Select another language</p>
+      <label class="lang-banner__field">
+        <span class="visually-hidden">Select language</span>
+        <select class="lang-banner__select" data-lang-select>
+          <option value="en">English</option><option value="ru">Русский</option>
+          <option value="de">Deutsch</option><option value="fr">Français</option>
+          <option value="it">Italiano</option><option value="es">Español</option>
+          <option value="nl">Nederlands</option><option value="ar">عربي</option>
+          <option value="kk">Қазақ</option><option value="pt">Português</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <button class="lang-banner__close" type="button" data-lang-banner-close aria-label="Dismiss language banner">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ── Nav (re-used) ────────────────────────────────────────────────── -->
+  <header class="site-nav">
+    <a class="site-nav__logo" href="index.html" aria-label="DAZZZ — Home">
+      <span class="site-nav__wordmark logo-mark" aria-hidden="true">
+        <span class="logo-mark__row logo-mark__row--main">
+          <img class="logo-mark__letter" style="--i:0" src="assets/img/logo/logo-footer/1.svg" alt="">
+          <img class="logo-mark__letter" style="--i:1" src="assets/img/logo/logo-footer/2.svg" alt="">
+          <img class="logo-mark__letter" style="--i:2" src="assets/img/logo/logo-footer/3.svg" alt="">
+          <img class="logo-mark__letter" style="--i:3" src="assets/img/logo/logo-footer/4.svg" alt="">
+          <img class="logo-mark__letter" style="--i:4" src="assets/img/logo/logo-footer/5.svg" alt="">
+        </span>
+      </span>
+      <span class="visually-hidden">DAZZZ</span>
+    </a>
+
+    <nav class="site-nav__links" aria-label="Primary">
+      <a class="site-nav__link" href="#">About</a>
+      <a class="site-nav__link" href="projects.html">Projects</a>
+      <a class="site-nav__link" href="#">Clients</a>
+      <a class="site-nav__link" href="#">Contact Us</a>
+    </nav>
+
+    <div class="site-nav__actions">
+      <button class="site-nav__globe" type="button" data-lang-toggle aria-label="Choose language">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
+        </svg>
+      </button>
+      <button class="site-nav__burger" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">
+        <span class="site-nav__burger-icons" aria-hidden="true">
+          <svg class="site-nav__burger-icon site-nav__burger-icon--open" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+          <svg class="site-nav__burger-icon site-nav__burger-icon--close" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Menu overlay (re-used) ───────────────────────────────────────── -->
+  <div class="site-menu" data-menu aria-hidden="true">
+    <div class="site-menu__inner">
+      <div class="site-menu__body">
+        <div class="site-menu__col site-menu__col--lead">
+          <p class="site-menu__heading site-menu__reveal" data-reveal="heading">Let's dazzz!</p>
+          <div class="site-menu__addresses">
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Dubai</span>
+              <span class="site-menu__addr">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+            </div>
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Kazakhstan</span>
+              <span class="site-menu__addr">Almaty, Medeu District, Abay Ave, 23</span>
+            </div>
+          </div>
+          <a class="site-menu__whatsapp site-menu__reveal" data-reveal="lead" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+        <div class="site-menu__col site-menu__col--form">
+          <form class="site-menu__form" novalidate>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="text"  name="name"    placeholder="Your name"               autocomplete="name"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="email" name="email"   placeholder="Business email…"         autocomplete="email"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="tel"   name="phone"   placeholder="Phone"                   autocomplete="tel"></div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field"><input class="site-menu__input" type="text"  name="message" placeholder="Few words about the project…"></div>
+            <button class="site-menu__submit site-menu__reveal" data-reveal="submit" type="submit">Schedule a call</button>
+          </form>
+        </div>
+      </div>
+      <nav class="site-menu__social" aria-label="Social links">
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Instagram</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Linked In</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Vimeo</a></span>
+      </nav>
+    </div>
+  </div>
+
+
+  <main id="page">
+
+    <!-- ── FEATURED PROJECTS ────────────────────────────────────────────── -->
+    <section class="home-work" id="projects" aria-labelledby="home-work-h">
+      <div class="home-work__inner">
+        <header class="home-work__head">
+          <h2 class="home-work__heading" id="home-work-h">Selected projects</h2>
+          <!-- Custom dropdown filters — Client / Location / Format (single
+               select) and Deliverables (multi-select). Each trigger shows
+               its placeholder ("Client…") internally; clicking opens a
+               styled panel of options. Values mirror the case-study
+               credentials taxonomy. Visual only for now (no actual filter
+               logic against the cards). -->
+          <div class="home-work__filters" data-filter-bar role="group" aria-label="Filter projects">
+
+            <div class="filter" data-filter="client">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Client…">Client…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Client" hidden>
+                <button class="filter__option" type="button" role="option" data-value="">All clients</button>
+                <button class="filter__option" type="button" role="option" data-value="van-cleef-arpels">Van Cleef &amp; Arpels</button>
+                <button class="filter__option" type="button" role="option" data-value="bolshoi-theatre">Bolshoi Theatre</button>
+                <button class="filter__option" type="button" role="option" data-value="royal-opera-house">Royal Opera House</button>
+                <button class="filter__option" type="button" role="option" data-value="cartier">Cartier</button>
+                <button class="filter__option" type="button" role="option" data-value="mariinsky-theatre">Mariinsky Theatre</button>
+                <button class="filter__option" type="button" role="option" data-value="boucheron">Boucheron</button>
+                <button class="filter__option" type="button" role="option" data-value="hermes">Hermès</button>
+                <button class="filter__option" type="button" role="option" data-value="tiffany">Tiffany &amp; Co.</button>
+              </div>
+            </div>
+
+            <div class="filter" data-filter="location">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Location…">Location…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Location" hidden>
+                <button class="filter__option" type="button" role="option" data-value="">All locations</button>
+                <button class="filter__option" type="button" role="option" data-value="moscow">Moscow</button>
+                <button class="filter__option" type="button" role="option" data-value="paris">Paris</button>
+                <button class="filter__option" type="button" role="option" data-value="london">London</button>
+                <button class="filter__option" type="button" role="option" data-value="milan">Milan</button>
+                <button class="filter__option" type="button" role="option" data-value="dubai">Dubai</button>
+                <button class="filter__option" type="button" role="option" data-value="almaty">Almaty</button>
+                <button class="filter__option" type="button" role="option" data-value="new-york">New York</button>
+                <button class="filter__option" type="button" role="option" data-value="geneva">Geneva</button>
+              </div>
+            </div>
+
+            <div class="filter" data-filter="format">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Format…">Format…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Format" hidden>
+                <button class="filter__option" type="button" role="option" data-value="">All formats</button>
+                <button class="filter__option" type="button" role="option" data-value="gala-dinner">Gala dinner</button>
+                <button class="filter__option" type="button" role="option" data-value="high-jewellery-defile">High-jewellery defile</button>
+                <button class="filter__option" type="button" role="option" data-value="ballet-opera">Ballet-opera</button>
+                <button class="filter__option" type="button" role="option" data-value="immersive-experience">Immersive experience</button>
+                <button class="filter__option" type="button" role="option" data-value="brand-launch">Brand launch</button>
+                <button class="filter__option" type="button" role="option" data-value="cultural-experience">Cultural experience</button>
+                <button class="filter__option" type="button" role="option" data-value="bespoke-event">Bespoke event</button>
+              </div>
+            </div>
+
+            <div class="filter filter--multi" data-filter="deliverables" data-multi="true">
+              <button class="filter__trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <span class="filter__label" data-placeholder="Deliverables…">Deliverables…</span>
+                <svg class="filter__chevron" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="filter__panel" role="listbox" aria-label="Deliverables" aria-multiselectable="true" hidden>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="creative-guidelines"><span>Creative guidelines</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="key-visual"><span>Key visual</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="print-materials"><span>Print materials</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="creative-direction"><span>Creative direction</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="graphic-design"><span>Graphic design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="scenography"><span>Scenography</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="visual-narrative"><span>Visual narrative</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="luxury-event"><span>Luxury event</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="luxury-dinner"><span>Luxury dinner</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="cultural-experience"><span>Cultural experience</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="art-direction"><span>Art direction</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="art"><span>Art</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="culture"><span>Culture</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="setup-design"><span>Setup design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="gala-dinner"><span>Gala dinner</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="defile"><span>Defile</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="hj-defile"><span>HJ defile</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="stage-design"><span>Stage design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="performance"><span>Performance</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="ballet"><span>Ballet</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="opera"><span>Opera</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="light-design"><span>Light design</span></label>
+                <label class="filter__option filter__option--check"><input type="checkbox" value="sound-design"><span>Sound design</span></label>
+                <div class="filter__panel-actions">
+                  <button class="filter__clear" type="button">Clear</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </header>
+
+        <!-- 8 cards visible per page. data-home-work-grid is used by home.js
+             together with [data-load-more] for the load-more interaction. -->
+        <ul class="home-work__grid" data-home-work-grid>
+          <!-- 1. Hero project — En Coulisses (links to the case-study template) -->
+          <li class="home-work__card">
+            <a class="home-work__link" href="case--template.html" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Van Cleef &amp; Arpels</span><h3 class="mega-h2 home-work__title">En Coulisses</h3></div>
+            </a>
+          </li>
+          <!-- 2. Chanel Chance (replaces the previous Louis Vuitton — Carnival Nights) -->
+          <li class="home-work__card">
+            <a class="home-work__link" href="case--reduced-content.html" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Chanel</span><h3 class="mega-h2 home-work__title">Chance</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Cartier</span><h3 class="mega-h2 home-work__title">Cartier Art Dialogues</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Van Cleef &amp; Arpels</span><h3 class="mega-h2 home-work__title">Private dinner, Vienna State Opera</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Cartier</span><h3 class="mega-h2 home-work__title">[SUR]naturel</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Louis Vuitton</span><h3 class="mega-h2 home-work__title">Private dinner</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Chanel</span><h3 class="mega-h2 home-work__title">Parfume</h3></div>
+            </a>
+          </li>
+          <li class="home-work__card">
+            <a class="home-work__link" href="#" data-project-card>
+              <figure class="home-work__media"><span class="caps home-work__ph-label">Image or Video</span></figure>
+              <div class="home-work__meta"><span class="caps">Cartier</span><h3 class="mega-h2 home-work__title">RED CLUB × Cartier</h3></div>
+            </a>
+          </li>
+        </ul>
+
+        <button class="home-work__loadmore" type="button" data-load-more>
+          <span>Load more</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+
+  </main>
+
+
+  <!-- ── Footer (re-used) ─────────────────────────────────────────────── -->
+  <footer class="footer" aria-label="Site footer">
+    <div class="footer__inner">
+      <div class="footer__rule" aria-hidden="true"></div>
+      <div class="footer__row">
+        <div class="footer__col footer__col--lead">
+          <p class="footer__tagline">Brands inspire&nbsp;us,<br>we inspire&nbsp;brands</p>
+          <div class="footer__buttons">
+            <a class="footer__cta" href="#">Schedule a call</a>
+            <a class="footer__cta footer__cta--ghost" href="mailto:welcome@dazzzuniverse.com" data-ghost-cta>
+              <span class="footer__cta-label">welcome@dazzzuniverse.com</span>
+              <svg class="footer__cta-stroke" aria-hidden="true"><path></path></svg>
+            </a>
+          </div>
+        </div>
+        <address class="footer__col footer__col--addresses">
+          <div class="footer__address" data-city-reveal>
+            <span class="footer__city"><span class="footer__city-inner">DUBAI</span></span>
+            <span class="footer__addr-line">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+          </div>
+          <div class="footer__address" data-city-reveal>
+            <span class="footer__city"><span class="footer__city-inner">KAZAKHSTAN</span></span>
+            <span class="footer__addr-line">Almaty, Medeu District, Abay Ave, 23</span>
+          </div>
+        </address>
+        <ul class="footer__col footer__col--social">
+          <li><a class="footer__social-link" href="#">Instagram</a></li>
+          <li><a class="footer__social-link" href="#">Linked In</a></li>
+          <li><a class="footer__social-link" href="#">Vimeo</a></li>
+        </ul>
+      </div>
+      <div class="footer__mark" data-footer-mark aria-hidden="true"></div>
+    </div>
+  </footer>
+
+  <!-- GSAP + plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+
+  <!-- Shared site behaviour (nav, menu, lang banner, footer mark) -->
+  <script src="main.js?v=20260529-140"></script>
+  <!-- Project grid behaviour (filters, project hover, scroll reveals) -->
+  <script src="home.js?v=1"></script>
+</body>
+</html>
