@@ -22,93 +22,97 @@
 
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* ── Hero intro (pinned + scroll-scrubbed) ─────────────────────────── */
+  /* ── Hero intro — Editorial cold open ──────────────────────────────────
+     · 100 vh hero, no pin, no scroll-scrub.
+     · Load:   eyebrow fade-in → slogan words mask-up (3 stagger groups) →
+               cards clip-reveal → scroll cue fades in.
+     · Scroll: cards parallax via a single requestAnimationFrame loop while
+               the section is in view; slogan + eyebrow stay fixed.
+     · A11y:   reduced-motion gates everything; the scroll cue is a real
+               anchor link (#projects).
+     · Perf:   transforms/clip-path/opacity only. No layout-property
+               animation. Parallax loop self-suspends out of view.        */
   function runHomeIntro() {
     const section = document.querySelector('[data-home-intro]');
     if (!section) return;
-    if (!has.gsap || !has.scrollTrigger) return;
 
-    const stage  = section.querySelector('.home-intro__stage');
-    const imgs   = Array.from(section.querySelectorAll('[data-intro-img]'));
     const eyebrow = section.querySelector('.home-intro__eyebrow');
-    const words  = Array.from(section.querySelectorAll('.home-intro__word'));
+    const lines   = Array.from(section.querySelectorAll('.home-intro__line'));
+    const words   = Array.from(section.querySelectorAll('.home-intro__word'));
+    const cards   = Array.from(section.querySelectorAll('[data-intro-card]'));
+    const scroll  = section.querySelector('.home-intro__scroll');
 
-    /* Stage 1 — random scatter positions + size variance (±15 %).
-       Constraints: all share 4:5 aspect (CSS); width ≤ 30 vw (CSS cap).
-       Positions are computed so each image is fully inside the viewport
-       with a margin, and the bounding boxes avoid overlapping the slogan
-       column in the centre. */
-    const baseSize = 22;                 // base width in vw
-    const margin   = 3;                  // viewport edge margin in vw/vh
-    // Central "safe zone" the images should avoid so the slogan reads.
-    const safeXmin = 28, safeXmax = 72;
-    const safeYmin = 30, safeYmax = 70;
-
-    const rand = (min, max) => Math.random() * (max - min) + min;
-
-    imgs.forEach((img) => {
-      const sizeVw = baseSize * (1 + (Math.random() - 0.5) * 0.30);   // ±15 % → 30 % spread
-      // Approximate height in vh from the 4:5 portrait aspect at this width.
-      const sizeVh = sizeVw * (5 / 4) * (window.innerWidth / window.innerHeight);
-
-      // Pick a position outside the central slogan zone. Try up to 12 times.
-      let x = 0, y = 0;
-      for (let n = 0; n < 12; n++) {
-        x = rand(margin, 100 - sizeVw - margin);
-        y = rand(margin, 100 - sizeVh - margin);
-        const cx = x + sizeVw / 2;
-        const cy = y + sizeVh / 2;
-        const inSafe = cx > safeXmin && cx < safeXmax && cy > safeYmin && cy < safeYmax;
-        if (!inSafe) break;
-      }
-
-      img.style.setProperty('--x',    x      + 'vw');
-      img.style.setProperty('--y',    y      + 'vh');
-      img.style.setProperty('--size', sizeVw + 'vw');
-    });
-
-    /* Stage 1 entrance — images fade + drift in, randomised stagger. */
-    gsap.fromTo(imgs,
-      { opacity: 0, scale: 0.9 },
-      { opacity: 1, scale: 1, duration: 0.95, ease: 'expo.out',
-        stagger: { each: 0.16, from: 'random' } }
-    );
-
-    /* Stage 2 — wordmark + slogan fade in after the scatter settles. */
-    if (eyebrow) gsap.to(eyebrow, { opacity: 1, duration: 0.7, ease: 'expo.out', delay: 1.25 });
-    gsap.to(words, {
-      opacity: 1, duration: 0.7, ease: 'expo.out',
-      stagger: 0.045, delay: 1.45,
-    });
-
-    /* Stage 3 — scroll-scrubbed: each word zooms in then fades out as the
-       user scrolls down. Pinned for the whole section height. */
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger:  section,
-        start:    'top top',
-        end:      'bottom bottom',
-        scrub:    1,
-      },
-    });
-
-    const STEP = 1;                       // arbitrary timeline units per word
-    words.forEach((w, i) => {
-      tl.to(w, { scale: 2.4, duration: STEP * 0.6, ease: 'power2.in' },  i * STEP)
-        .to(w, { opacity: 0,  duration: STEP * 0.4, ease: 'power1.out' }, i * STEP + STEP * 0.5);
-    });
-
-    /* Stage 4 — at the end of the scrubbed sequence, one image (the first)
-       expands to fill the viewport. The slider section follows in the page
-       flow, so the user naturally lands on it as the intro pin releases. */
-    const heroImage = imgs[0];
-    if (heroImage) {
-      tl.to(heroImage, {
-        left: '0vw', top: '0vh', width: '100vw', height: '100vh',
-        maxWidth: '100vw', borderRadius: 0,
-        duration: STEP * 2, ease: 'power2.inOut',
-      }, words.length * STEP);
+    // ── Reduced motion: skip everything; final state is in CSS. ──
+    if (reduced || !has.gsap) {
+      [eyebrow, scroll].forEach((el) => { if (el) el.style.opacity = 1; });
+      words.forEach((w) => { w.style.opacity = 1; w.style.transform = 'none'; });
+      cards.forEach((c) => { c.style.clipPath = 'inset(0)'; });
+      return;
     }
+
+    /* ── Load timeline ─────────────────────────────────────────────────
+       Eyebrow → slogan words by line → cards clip-reveal → scroll cue.   */
+    const tl = gsap.timeline({ defaults: { ease: 'expo.out' }, delay: 0.1 });
+
+    if (eyebrow) tl.to(eyebrow, { opacity: 1, duration: 0.6 }, 0);
+
+    // Words mask-up — line-by-line so the sentence reads naturally.
+    lines.forEach((line, li) => {
+      const w = Array.from(line.querySelectorAll('.home-intro__word'));
+      tl.to(w, {
+        yPercent: 0, opacity: 1,
+        duration: 0.85,
+        stagger: 0.05,
+      }, 0.25 + li * 0.18);
+    });
+
+    if (cards.length) {
+      tl.to(cards, {
+        clipPath: 'inset(0)',
+        duration: 0.9,
+        ease: 'power3.out',
+        stagger: 0.18,
+      }, 0.45);
+    }
+
+    if (scroll) tl.to(scroll, { opacity: 1, duration: 0.5 }, '-=0.3');
+
+    /* ── Parallax ──────────────────────────────────────────────────────
+       One requestAnimationFrame loop, only when the section is in the
+       viewport (IntersectionObserver suspends the loop when off-screen).
+       Each card moves at its own `--p` speed (multiplier of scrollY).    */
+    if (!cards.length) return;
+    const speeds = cards.map((c) => parseFloat(getComputedStyle(c).getPropertyValue('--p')) || 0.4);
+    let ticking = false;
+    let inView  = true;
+
+    const update = () => {
+      ticking = false;
+      const r = section.getBoundingClientRect();
+      // Use the section's own scroll progress so the parallax resets if the
+      // user scrolls back up. progress goes 0 → 1 as the section leaves.
+      const progress = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height)));
+      cards.forEach((c, i) => {
+        const dy = -progress * window.innerHeight * speeds[i];
+        c.style.transform = 'translate3d(0,' + dy.toFixed(1) + 'px,0)';
+      });
+    };
+    const onScroll = () => {
+      if (!inView || ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    };
+
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        inView = entries[0].isIntersecting;
+        if (inView) onScroll();
+      }, { rootMargin: '50px' }).observe(section);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    onScroll();
   }
 
   /* ── Hero slider ───────────────────────────────────────────────────── */
@@ -131,7 +135,7 @@
       gsap.set(slides, { autoAlpha: 0 });
       gsap.set(slides[0], { autoAlpha: 1 });
       // First-slide intro: subtle scale-down for a more cinematic open
-      const firstMedia = slides[0].querySelector('.home-hero__media img');
+      const firstMedia = slides[0].querySelector('.home-hero__media img, .home-hero__placeholder');
       if (firstMedia) gsap.from(firstMedia, { scale: 1.06, duration: 1.4, ease: 'power2.out' });
     } else {
       slides.forEach((s, i) => { s.style.opacity = i === 0 ? '1' : '0'; s.style.visibility = i === 0 ? 'visible' : 'hidden'; });
@@ -145,8 +149,8 @@
       if (has.gsap) {
         gsap.to(from, { autoAlpha: 0, duration: 0.9, ease: 'power2.inOut' });
         gsap.to(to,   { autoAlpha: 1, duration: 0.9, ease: 'power2.inOut' });
-        const img = to.querySelector('.home-hero__media img');
-        if (img) gsap.fromTo(img, { scale: 1.05 }, { scale: 1, duration: 1.4, ease: 'power2.out', overwrite: 'auto' });
+        const media = to.querySelector('.home-hero__media img, .home-hero__placeholder');
+        if (media) gsap.fromTo(media, { scale: 1.05 }, { scale: 1, duration: 1.4, ease: 'power2.out', overwrite: 'auto' });
       } else {
         from.style.opacity = '0'; from.style.visibility = 'hidden';
         to.style.opacity   = '1'; to.style.visibility   = 'visible';
@@ -208,6 +212,127 @@
   }
 
   /* ── Project card hover scale (lightweight extra to the CSS hover) ── */
+  /* ── Filter dropdowns (Client / Location / Format / Deliverables) ──── */
+  function runHomeFilters() {
+    const filters = Array.from(document.querySelectorAll('.filter'));
+    if (!filters.length) return;
+
+    let openFilter = null;
+
+    const closeAll = (except) => {
+      filters.forEach((f) => {
+        if (f === except) return;
+        const trigger = f.querySelector('.filter__trigger');
+        const panel   = f.querySelector('.filter__panel');
+        trigger.setAttribute('aria-expanded', 'false');
+        panel.hidden = true;
+      });
+      if (openFilter && openFilter !== except) openFilter = null;
+    };
+
+    filters.forEach((f) => {
+      const isMulti  = f.dataset.multi === 'true';
+      const trigger  = f.querySelector('.filter__trigger');
+      const label    = f.querySelector('.filter__label');
+      const panel    = f.querySelector('.filter__panel');
+      const original = label.dataset.placeholder || label.textContent.trim();
+
+      // Let the panel scroll internally — Lenis hijacks wheel events for
+      // smooth page scroll, so without this the wheel scrolls the page
+      // instead of the (taller-than-252px) options list. Lenis skips any
+      // element flagged with data-lenis-prevent.
+      if (panel) panel.setAttribute('data-lenis-prevent', '');
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = trigger.getAttribute('aria-expanded') === 'true';
+        if (isOpen) {
+          trigger.setAttribute('aria-expanded', 'false');
+          panel.hidden = true;
+          openFilter = null;
+        } else {
+          closeAll(f);
+          trigger.setAttribute('aria-expanded', 'true');
+          panel.hidden = false;
+          openFilter = f;
+        }
+      });
+
+      if (!isMulti) {
+        // Single-select — clicking an option updates the trigger label and closes.
+        panel.querySelectorAll('.filter__option').forEach((opt) => {
+          opt.addEventListener('click', (e) => {
+            e.stopPropagation();
+            panel.querySelectorAll('.filter__option').forEach(o => o.classList.remove('is-selected'));
+            const value = opt.dataset.value || '';
+            if (value) {
+              opt.classList.add('is-selected');
+              label.textContent = opt.textContent.trim();
+              label.classList.add('is-selected');
+            } else {
+              label.textContent = original;
+              label.classList.remove('is-selected');
+            }
+            trigger.setAttribute('aria-expanded', 'false');
+            panel.hidden = true;
+            openFilter = null;
+          });
+        });
+      } else {
+        // Multi-select — checkboxes stay open while user picks several values.
+        const boxes  = panel.querySelectorAll('input[type="checkbox"]');
+        const clear  = panel.querySelector('.filter__clear');
+        const baseLabel = original.replace(/…$/, '');
+
+        const updateLabel = () => {
+          const picked = Array.from(boxes).filter(b => b.checked);
+          if (!picked.length) {
+            label.textContent = original;
+            label.classList.remove('is-selected');
+          } else if (picked.length === 1) {
+            label.textContent = picked[0].nextElementSibling.textContent.trim();
+            label.classList.add('is-selected');
+          } else {
+            label.textContent = `${baseLabel} · ${picked.length}`;
+            label.classList.add('is-selected');
+          }
+        };
+
+        boxes.forEach((box) => {
+          // Stop the click on the label from bubbling to the document/outside-handler.
+          box.closest('label').addEventListener('click', (e) => e.stopPropagation());
+          box.addEventListener('change', updateLabel);
+        });
+        if (clear) clear.addEventListener('click', (e) => {
+          e.stopPropagation();
+          boxes.forEach(b => { b.checked = false; });
+          updateLabel();
+        });
+      }
+    });
+
+    // Outside click / Escape — close any open panel.
+    document.addEventListener('click', (e) => {
+      if (openFilter && !openFilter.contains(e.target)) closeAll(null);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && openFilter) closeAll(null);
+    });
+  }
+
+  function runHomeLeadLineHeight() {
+    // Scroll-scrub the lead paragraph's line-height open → tight, mirroring
+    // the About paragraph on index.html. Gated by reduced-motion.
+    const el = document.querySelector('[data-lead-lineheight]');
+    if (!el || !has.gsap || !has.scrollTrigger || reduced) return;
+    gsap.fromTo(el,
+      { lineHeight: 2.1 },
+      {
+        lineHeight: 1.4, ease: 'none',
+        scrollTrigger: { trigger: el, start: 'top 85%', end: 'bottom 40%', scrub: 0.6 },
+      });
+  }
+
   function runHomeProjectHover() {
     // The CSS handles image scale + meta shift on :hover. This function only
     // exists to mark hover targets so the custom cursor (main.js) can react.
@@ -221,7 +346,9 @@
     runHomeIntro();
     runHomeHero();
     runHomeReveals();
+    runHomeLeadLineHeight();
     runHomeProjectHover();
+    runHomeFilters();
   }
 
   if (document.readyState === 'loading') {

@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DAZZZ — Chanel Chance, Launch Event</title>
+  <meta name="description" content="An exclusive launch event for Chanel Chance Eau Fraîche Raspberry Edition — an immersive sensory journey staged in Almaty and Tbilisi, 2025.">
+
+  <link rel="icon" type="image/png" href="assets/img/fav.png?v=2">
+  <link rel="apple-touch-icon" href="assets/img/fav.png?v=2">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=Instrument+Serif:ital@0;1&display=swap">
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest"></script>
+
+  <link rel="stylesheet" href="style.css?v=20260529-154">
+
+  <script>
+    // Reset scroll BEFORE first paint — disables browser auto-restore so the
+    // hero intro always plays from a clean state.
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
+  </script>
+
+  <style>
+    /* ── Hero intro — full-bleed, SVG behind text ─────────────────────────── */
+    #heroIntro {
+      position: relative;
+      height: 100vh;
+      margin-top: calc(var(--nav-h, 0px) * -1);
+      background: var(--cream, #EFEAE2);
+      isolation: isolate;   /* creates stacking context so z-index is self-contained */
+    }
+    @supports (height: 100svh) { #heroIntro { height: 100svh; } }
+
+    /* Single-column wrapper — standard page gutter, text stays put */
+    .hi-inner {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 0 clamp(20px, 2.85vw, 41px);
+      box-sizing: border-box;
+      position: relative;
+      z-index: 2;      /* above SVG layer */
+    }
+
+    /* Text column — no extra indent */
+    .hi-left {
+      display: contents;
+    }
+
+    /* SVG illustration — absolute behind text, left edge at 25% */
+    .hi-right {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 25%;
+      right: 0;
+      z-index: -1;         /* negative-z within .hi-inner → renders BEHIND the
+                              normal-flow text but above the cream background */
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .hi-right svg {
+      display: block;
+      height: 72%;
+      width: auto;
+    }
+    /* Image hero (non-VCA cases) — fills the right band, cover-cropped */
+    .hi-right .hi-illustration__img {
+      display: block;
+      width: 100%;
+      height: 78%;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+
+    /* Client label */
+    .hi-client {
+      font-family: "Instrument Sans", sans-serif;
+      font-size: clamp(12px, 0.9vw, 15px);
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-55, rgba(15,14,12,0.55));
+      margin: 0 0 clamp(20px, 2.2vw, 36px);
+      will-change: transform, opacity;
+    }
+
+    /* Big display title */
+    .hi-title {
+      font-family: "Instrument Serif", serif;
+      font-size: clamp(68px, 9.5vw, 152px);
+      font-weight: 400;
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+      text-transform: uppercase;
+      color: var(--ink, #0F0E0C);
+      margin: 0 0 clamp(24px, 2.5vw, 44px);
+      display: flex;
+      flex-direction: row;
+      gap: 0.22em;
+      overflow: hidden;         /* single clip container for the whole title */
+    }
+
+    /* Each word clips up inside the shared overflow:hidden title row */
+    .hi-clip {
+      display: block;
+    }
+    .hi-clip > span {
+      display: block;
+      will-change: transform;
+    }
+
+    /* Italic subtitle */
+    .hi-sub {
+      font-family: "Instrument Serif", serif;
+      font-style: italic;
+      font-size: clamp(20px, 1.9vw, 30px);
+      line-height: 1.3;
+      color: var(--ink, #0F0E0C);
+      margin: 0;
+      will-change: transform, opacity;
+    }
+
+    /* Grain */
+    .hi-grain {
+      position: absolute; inset: 0; z-index: 20;
+      pointer-events: none; opacity: .05;
+      mix-blend-mode: soft-light;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      background-size: 200px;
+    }
+
+    /* Force nav expanded during hero entrance */
+    body[data-hero-active="true"] .site-nav__links {
+      opacity: 1 !important;
+      transform: none !important;
+      visibility: visible !important;
+      pointer-events: auto !important;
+    }
+
+    @media (max-width: 860px) {
+      .hi-inner { grid-template-columns: 1fr; }
+      .hi-right { display: none; }
+      .hi-title { font-size: clamp(52px, 14vw, 96px); }
+    }
+
+    /* ── Highlights — opening title panel (dark / anthracite theme) ──────
+       Dark warm background, cream text. Title in accent-blue. */
+    .gallery__panel--hl {
+      background: #1d1c1a;           /* warm anthracite — not pure black */
+      align-items: stretch;
+      justify-content: center;       /* title centered vertically */
+      flex-direction: column;
+      padding: clamp(48px, 5vw, 80px) clamp(40px, 6vw, 96px);
+      width: clamp(40vw, 47vw, 50vw);
+    }
+    .gallery__panel--hl > * { max-width: none; width: auto; }
+
+    .gallery__panel--hl .hl-mark {
+      display: block;
+      width: clamp(48px, 4vw, 64px);
+      height: 0;
+      border-top: 1px solid rgba(239, 234, 226, 0.35);
+    }
+    .gallery__panel--hl .hl-title-row {
+      display: flex;
+      align-items: center;
+      gap: clamp(40px, 5vw, 80px);
+      flex: 0 0 auto;
+    }
+    /* Layout-only overrides — typography comes from .mega-h1. */
+    .gallery__panel--hl .hl-title {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      margin: 0;
+      color: var(--accent);          /* accent title on dark background */
+    }
+    .gallery__panel--hl .hl-rule {
+      flex: 1 1 0;
+      height: 0;
+      border-top: 1px solid rgba(239, 234, 226, 0.35);
+    }
+    .gallery__panel--hl .hl-caption {
+      font-family: "Instrument Sans", sans-serif;
+      font-size: clamp(14px, 1.05vw, 17px);
+      line-height: 1.5;
+      color: rgba(239, 234, 226, 0.65);  /* muted cream */
+      margin: 0;
+      max-width: 52ch;
+    }
+    @media (max-width: 860px) {
+      .gallery__panel--hl .hl-title { font-size: clamp(56px, 14vw, 80px); }
+      .gallery__panel--hl .hl-title-row { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
+      .gallery__panel--hl .hl-rule { width: 100%; flex: 0 0 auto; }
+    }
+
+    /* This case has no tags section above the divider, so collapse the
+       stacked top-spacing between the highlights gallery and related. */
+    .accent-mark { margin-top: 0; }
+    .related { margin-top: 0; }
+  </style>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
+</head>
+<body data-theme="white" data-hero-active="true" data-nav-theme="light">
+
+  <!-- ── Language banner ───────────────────────────────────────────────────
+       Temporary top bar shown automatically on a visitor's first visit
+       (localStorage-gated) and re-openable via the nav globe icon.        -->
+  <aside class="lang-banner" data-lang-banner aria-hidden="true">
+    <div class="lang-banner__inner">
+      <p class="lang-banner__title">Your language is <strong data-lang-current>English</strong>. Select another language</p>
+      <label class="lang-banner__field">
+        <span class="visually-hidden">Select language</span>
+        <select class="lang-banner__select" data-lang-select>
+          <option value="en">English</option>
+          <option value="ru">Русский</option>
+          <option value="de">Deutsch</option>
+          <option value="fr">Français</option>
+          <option value="it">Italiano</option>
+          <option value="es">Español</option>
+          <option value="nl">Nederlands</option>
+          <option value="ar">عربي</option>
+          <option value="kk">Қазақ</option>
+          <option value="pt">Português</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <button class="lang-banner__close" type="button" data-lang-banner-close aria-label="Dismiss language banner">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6 6 18"/>
+          <path d="m6 6 12 12"/>
+        </svg>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ============================================================
+       SITE NAV
+       12-column grid: descriptor(2) | logo+gap(3) | about(2) |
+       clients(2) | contact(2) | lang(1)
+       ============================================================ -->
+  <header class="site-nav">
+    <!-- Logo: single "DAZZZ" row -->
+    <a class="site-nav__logo" href="index.html" aria-label="DAZZZ — Home">
+      <span class="site-nav__wordmark logo-mark" aria-hidden="true">
+        <span class="logo-mark__row logo-mark__row--main">
+          <img class="logo-mark__letter" style="--i:0" src="assets/img/logo/logo-footer/1.svg" alt="">
+          <img class="logo-mark__letter" style="--i:1" src="assets/img/logo/logo-footer/2.svg" alt="">
+          <img class="logo-mark__letter" style="--i:2" src="assets/img/logo/logo-footer/3.svg" alt="">
+          <img class="logo-mark__letter" style="--i:3" src="assets/img/logo/logo-footer/4.svg" alt="">
+          <img class="logo-mark__letter" style="--i:4" src="assets/img/logo/logo-footer/5.svg" alt="">
+        </span>
+      </span>
+      <span class="visually-hidden">DAZZZ</span>
+    </a>
+
+    <!-- Primary nav: 4 single-line uppercase links -->
+    <nav class="site-nav__links" aria-label="Primary">
+      <a class="site-nav__link" href="#">About</a>
+      <a class="site-nav__link" href="projects.html">Projects</a>
+      <a class="site-nav__link" href="#">Clients</a>
+      <a class="site-nav__link" href="#">Contact Us</a>
+    </nav>
+
+    <!-- Right-side actions: language globe + burger -->
+    <div class="site-nav__actions">
+      <!-- Globe toggle — re-opens the language banner -->
+      <button class="site-nav__globe" type="button" data-lang-toggle aria-label="Choose language">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/>
+          <path d="M2 12h20"/>
+        </svg>
+      </button>
+
+      <!-- Burger toggle (Lucide menu / x icons, crossfaded on open) -->
+      <button class="site-nav__burger" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">
+        <span class="site-nav__burger-icons" aria-hidden="true">
+          <svg class="site-nav__burger-icon site-nav__burger-icon--open" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="6" y2="6"/>
+            <line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+          <svg class="site-nav__burger-icon site-nav__burger-icon--close" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ── Full-screen menu overlay ──────────────────────────────────────────
+       z-index: 45 keeps it below the sticky nav (50) so the nav bar with
+       the ✕ remains visible above the overlay at all times.              -->
+  <div class="site-menu" data-menu aria-hidden="true">
+    <div class="site-menu__inner">
+
+      <!-- Two-column body -->
+      <div class="site-menu__body">
+
+        <!-- Left: heading + addresses + WhatsApp -->
+        <div class="site-menu__col site-menu__col--lead">
+          <p class="site-menu__heading site-menu__reveal" data-reveal="heading">Let's dazzz!</p>
+
+          <div class="site-menu__addresses">
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Dubai</span>
+              <span class="site-menu__addr">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+            </div>
+            <div class="site-menu__address site-menu__reveal" data-reveal="lead">
+              <span class="site-menu__city">Kazakhstan</span>
+              <span class="site-menu__addr">Almaty, Medeu District, Abay Ave, 23</span>
+            </div>
+          </div>
+
+          <a class="site-menu__whatsapp site-menu__reveal" data-reveal="lead" href="https://wa.me/" target="_blank" rel="noopener noreferrer">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+            <span>WhatsApp</span>
+          </a>
+        </div>
+
+        <!-- Right: contact form -->
+        <div class="site-menu__col site-menu__col--form">
+          <form class="site-menu__form" novalidate>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field">
+              <input class="site-menu__input" type="text" name="name" placeholder="Your name" autocomplete="name">
+            </div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field">
+              <input class="site-menu__input" type="email" name="email" placeholder="Business email…" autocomplete="email">
+            </div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field">
+              <input class="site-menu__input" type="tel" name="phone" placeholder="Phone" autocomplete="tel">
+            </div>
+            <div class="site-menu__field site-menu__reveal" data-reveal="field">
+              <input class="site-menu__input" type="text" name="message" placeholder="Few words about the project…">
+            </div>
+            <button class="site-menu__submit site-menu__reveal" data-reveal="submit" type="submit">Schedule a call</button>
+          </form>
+        </div>
+
+      </div><!-- /.site-menu__body -->
+
+      <!-- Social row — animated last, one by one -->
+      <nav class="site-menu__social" aria-label="Social links">
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Instagram</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Linked In</a></span>
+        <span class="site-menu__social-mask"><a class="site-menu__social-link site-menu__social-inner" data-reveal="social" href="#">Vimeo</a></span>
+      </nav>
+
+    </div><!-- /.site-menu__inner -->
+  </div><!-- /.site-menu -->
+
+  <main id="page">
+
+    <!-- ── Hero intro — full-height section, scrolls away after animation
+         data-theme="ink" tells the nav-theme probe this is a dark section. -->
+    <div id="heroIntro" data-theme="white" data-hero-type="about" data-section-anchor="Hero">
+      <div class="hi-inner">
+        <!-- Left: text, bottom-aligned -->
+        <div class="hi-left">
+          <p class="hi-client" id="hiClient">Chanel</p>
+          <h1 class="hi-title">
+            <span class="hi-clip"><span id="hiTW1">Chance</span></span>
+          </h1>
+          <p class="hi-sub" id="hiSub">An Exclusive Launch Event for the New Parfum<br>Chance Eau Fraîche Raspberry Edition</p>
+        </div>
+        <!-- Right: case header SVG, per-path reveal injected by JS (data-hero-svg) -->
+        <div class="hi-right" id="hiIllustration" data-hero-svg="assets/img/cases/chanel-parfume/chanel-parfum-header.svg"></div>
+      </div>
+      <div class="hi-grain" aria-hidden="true"></div>
+    </div>
+
+    <!-- ============================================================
+         2-COL LAYOUT — all case-study content in left column,
+         credentials pinned in the right sidebar.
+         ============================================================ -->
+    <div class="page-cols">
+    <div class="page-cols__main">
+
+    <!-- ============================================================
+         VIDEO BLEED — full-viewport showreel
+         data-theme="ink" tells the nav-theme probe this is a dark
+         section so the menu colours flip while it's under the nav.
+         ============================================================ -->
+    <!-- ============================================================
+         INTRO — "About the project"
+         Caps label (left) + narrative paragraphs (right, 70 vw).
+         ============================================================ -->
+    <section class="intro intro--stacked" aria-label="About the project" data-section-anchor="About">
+      <div class="intro__head">
+        <span class="caps">About the project</span>
+      </div>
+      <div class="intro__body intro__body--full">
+        <p class="text">
+          The launch of <em>Chanel Chance</em> in Almaty and Tbilisi became two elegant chapters of one story, where Dazzz&nbsp;Universe created an immersive atmosphere inspired by the magic of chance. Through light, scent, music, and taste, guests were invited into a sensory journey celebrating the new Chanel Chance Eau Splendide with its vibrant raspberry notes and refined character.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         INTRO — "Our contribution and deliverables"
+         Same layout as About; holds the production-scope paragraph.
+         ============================================================ -->
+    <section class="intro intro--stacked" aria-label="Our contribution and deliverables" data-section-anchor="Deliverables">
+      <div class="intro__head">
+        <span class="caps">Our contribution and deliverables</span>
+      </div>
+      <div class="intro__body intro__body--full">
+        <p class="text">The evening combined elegant décor, live music, beauty experiences by Chanel, interactive installations, cocktail rituals, and personalized moments, culminating in the fragrance reveal. The project also marked Dazzz&nbsp;Universe’s first event in Georgia, bringing the agency’s vision to Tbilisi through a memorable and emotionally driven experience.</p>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         HIGHLIGHTS — pinned horizontal scroll.
+         ============================================================ -->
+    <section class="gallery" aria-label="Highlights" data-theme="ink" data-section-anchor="Highlights">
+
+      <div class="gallery__pin" data-pin>
+        <div class="gallery__stage">
+        <div class="gallery__rail">
+
+          <!-- Opening title panel — dark, large serif HIGHLIGHTS -->
+          <div class="gallery__panel gallery__panel--text gallery__panel--hl">
+            <span class="hl-mark" aria-hidden="true"></span>
+            <div class="hl-title-row">
+              <h3 class="mega-h1 hl-title">Highlights</h3>
+              <span class="hl-rule" aria-hidden="true"></span>
+            </div>
+          </div>
+
+          <!-- 01 — launch atmosphere -->
+          <figure class="gallery__panel gallery__panel--media">
+            <img src="assets/img/cases/chanel-parfume/chanel-parfume-2.png"
+                 alt="Chanel Chance launch event atmosphere"
+                 loading="lazy" decoding="async">
+            <figcaption class="caps">Almaty &amp; Tbilisi · 2025</figcaption>
+          </figure>
+
+          <!-- Callout A — highlights 01 & 02 -->
+          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-2">
+            <div class="callout-col">
+              <div class="callout-item">
+                <span class="callout-num">01</span>
+                <span class="callout-label text">Immersive, mission-based guest journey</span>
+              </div>
+              <div class="callout-item">
+                <span class="callout-num">02</span>
+                <span class="callout-label text">Interactive zones blending scent, flavour and movement</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 02 — interactive installations -->
+          <figure class="gallery__panel gallery__panel--media">
+            <img src="assets/img/cases/chanel-parfume/chanel-parfume-3.png"
+                 alt="Interactive installation at the Chanel Chance launch"
+                 loading="lazy" decoding="async">
+            <figcaption class="caps">Scent · flavour · movement</figcaption>
+          </figure>
+
+          <!-- Callout B — highlights 03 & 04 -->
+          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-2">
+            <div class="callout-col">
+              <div class="callout-item">
+                <span class="callout-num">03</span>
+                <span class="callout-label text">Gamified structure with personalized touchpoints</span>
+              </div>
+              <div class="callout-item">
+                <span class="callout-num">04</span>
+                <span class="callout-label text">Emotional storytelling through spatial and digital design</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 03 — beauty experience -->
+          <figure class="gallery__panel gallery__panel--media">
+            <img src="assets/img/cases/chanel-parfume/chanel-parfume-4.png"
+                 alt="Beauty experience by Chanel at the launch"
+                 loading="lazy" decoding="async">
+            <figcaption class="caps">Beauty experience · by Chanel</figcaption>
+          </figure>
+
+          <!-- Callout C — highlight 05 -->
+          <div class="gallery__panel gallery__panel--callout gallery__panel--callout-2">
+            <div class="callout-col">
+              <div class="callout-item">
+                <span class="callout-num">05</span>
+                <span class="callout-label text">Final reveal — the iconic fragrance encounter and photo moment</span>
+              </div>
+              <div class="callout-item">
+                <span class="callout-quote">Eau&nbsp;Fraîche</span>
+                <span class="callout-label text">Raspberry Edition — vibrant notes, refined character</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 04 — cocktail ritual -->
+          <figure class="gallery__panel gallery__panel--media">
+            <img src="assets/img/cases/chanel-parfume/chanel-parfume-5.png"
+                 alt="Cocktail ritual at the Chanel Chance evening"
+                 loading="lazy" decoding="async">
+            <figcaption class="caps">Cocktail ritual · live music</figcaption>
+          </figure>
+
+          <!-- 05 — fragrance reveal -->
+          <figure class="gallery__panel gallery__panel--media">
+            <img src="assets/img/cases/chanel-parfume/chanel-parfume-6.png"
+                 alt="Fragrance reveal moment at the Chanel Chance launch"
+                 loading="lazy" decoding="async">
+            <figcaption class="caps">The fragrance reveal</figcaption>
+          </figure>
+
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         ACCENT MARK — 48×48 accent-blue square divider between tags
+         and related. 48px vertical breathing on each side.
+         ============================================================ -->
+    <section class="accent-mark" aria-hidden="true">
+      <span class="accent-mark__square"></span>
+    </section>
+
+    <!-- ============================================================
+         RELATED PROJECTS — pinned horizontal scroll. Sits last in the
+         case-study flow, immediately above the footer.
+         ============================================================ -->
+    <section class="related" aria-label="Related projects" data-pin-related data-section-anchor="Related">
+      <header class="related__header">
+        <h2 class="mega-h1 related__title">
+          <span class="related__title-text">Related &amp; Similar</span>
+          <span class="related__title-rule" aria-hidden="true"></span>
+          <em class="related__title-italic">Projects</em>
+        </h2>
+      </header>
+
+      <div class="related__rail">
+        <a class="related__card" href="#" data-related-card
+           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-cartier-1.jpg">
+          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-cartier-1.jpg')"></div>
+          <span class="related__card-meta">Cartier</span>
+          <h3 class="related__card-title">International event<br>[SUR]naturel</h3>
+        </a>
+
+        <a class="related__card" href="#" data-related-card
+           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-cartier-2.jpg">
+          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-cartier-2.jpg')"></div>
+          <span class="related__card-meta">Cartier</span>
+          <h3 class="related__card-title">Cartier Art<br>Dialogues</h3>
+        </a>
+
+        <a class="related__card" href="case--template.html" data-related-card
+           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-vca.jpg">
+          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-vca.jpg')"></div>
+          <span class="related__card-meta">Van Cleef &amp; Arpels</span>
+          <h3 class="related__card-title">Private dinner for clients at the Vienna State Opera.</h3>
+        </a>
+
+        <a class="related__card" href="case--reduced-content.html" data-related-card
+           data-default-img="assets/img/cases/_related-cases-thumbs/thumb-chanel-chance.png">
+          <div class="related__card-img" style="background-image: url('assets/img/cases/_related-cases-thumbs/thumb-chanel-chance.png')"></div>
+          <span class="related__card-meta">Chanel</span>
+          <h3 class="related__card-title">Chance Event</h3>
+        </a>
+
+      </div>
+    </section>
+
+    <!-- credits       → Pass 4 -->
+    <!-- "D" mark      → Pass 4 -->
+
+    </div><!-- /.page-cols__main -->
+
+    <aside class="page-cols__sidebar" aria-label="Project credentials">
+      <section class="intro intro--sidebar" aria-label="Credentials" data-section-anchor="Credentials">
+        <dl class="info-table">
+          <div class="info-row">
+            <dt class="caps">Client / Year</dt>
+            <dd class="text"><a class="info-link" href="https://www.chanel.com" target="_blank" rel="noopener">Chanel</a> / <a class="info-link" href="#">2025</a></dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Division</dt>
+            <dd class="text"><a class="info-link" href="#">Event bureau</a>, <a class="info-link" href="#">Creative studio</a></dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Format</dt>
+            <dd class="text"><a class="info-link" href="#">Brand launch</a>, <a class="info-link" href="#">Immersive experience</a></dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Location</dt>
+            <dd class="text">Almaty &amp; Tbilisi</dd>
+          </div>
+          <div class="info-row">
+            <dt class="caps">Deliverables</dt>
+            <dd>
+              <ul class="info-tags">
+                <li><a class="info-tag" href="#">Creative direction</a></li>
+                <li><a class="info-tag" href="#">Immersive experience</a></li>
+                <li><a class="info-tag" href="#">Scenography</a></li>
+                <li><a class="info-tag" href="#">Setup design</a></li>
+                <li><a class="info-tag" href="#">Visual narrative</a></li>
+                <li><a class="info-tag" href="#">Spatial design</a></li>
+                <li><a class="info-tag" href="#">Digital design</a></li>
+                <li><a class="info-tag" href="#">Interactive installations</a></li>
+                <li><a class="info-tag" href="#">Light design</a></li>
+                <li><a class="info-tag" href="#">Sound design</a></li>
+                <li><a class="info-tag" href="#">Brand launch</a></li>
+                <li><a class="info-tag" href="#">Sensory experience</a></li>
+              </ul>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+
+    </div><!-- /.page-cols -->
+  </main>
+
+  <!-- ============================================================
+       FOOTER — accent (electric blue) panel. Three-row structure:
+        1) hairline rule
+        2) tagline + addresses + social links (3 columns)
+        3) Off-canvas DAZZZ UNIVERSE wordmark — letters slide back into
+           place on hover (per-letter GSAP).
+       ============================================================ -->
+  <footer class="footer" aria-label="Site footer" data-section-anchor="Footer">
+    <div class="footer__inner">
+      <div class="footer__rule" aria-hidden="true"></div>
+
+      <div class="footer__row">
+        <!-- col 1 — tagline + button pair (Schedule a call + email ghost) -->
+        <div class="footer__col footer__col--lead">
+          <p class="footer__tagline">Brands inspire&nbsp;us,<br>we inspire&nbsp;brands</p>
+          <div class="footer__buttons">
+            <a class="footer__cta" href="#">Schedule a call</a>
+            <a class="footer__cta footer__cta--ghost" href="mailto:welcome@dazzzuniverse.com" data-ghost-cta>
+              <span class="footer__cta-label">welcome@dazzzuniverse.com</span>
+              <svg class="footer__cta-stroke" aria-hidden="true">
+                <path></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- col 2 — addresses -->
+        <address class="footer__col footer__col--addresses">
+          <div class="footer__address" data-city-reveal>
+            <span class="footer__city"><span class="footer__city-inner">DUBAI</span></span>
+            <span class="footer__addr-line">Unit 301-F, IFZA Properties, Dubai Digital Park, Building A2, Dubai Silicon Oasis</span>
+          </div>
+          <div class="footer__address" data-city-reveal>
+            <span class="footer__city"><span class="footer__city-inner">KAZAKHSTAN</span></span>
+            <span class="footer__addr-line">Almaty, Medeu District, Abay Ave, 23</span>
+          </div>
+        </address>
+
+        <!-- col 3 — social -->
+        <ul class="footer__col footer__col--social">
+          <li><a class="footer__social-link" href="#">Instagram</a></li>
+          <li><a class="footer__social-link" href="#">Linked In</a></li>
+          <li><a class="footer__social-link" href="#">Vimeo</a></li>
+        </ul>
+      </div>
+
+      <!-- Letter-composed wordmark — JS injects 13 individual letter SVGs
+           (1.svg–12.svg + 14.svg) sized so their natural widths sum to
+           100 vw exactly. Default: letters touch (no spacing). On hover
+           the line gets scaleX(0.7) while each letter gets scaleX(1/0.7),
+           so adjacent letters overlap by 30 % of average width without
+           any horizontal distortion of the glyphs themselves. -->
+      <div class="footer__mark" data-footer-mark aria-hidden="true"></div>
+    </div>
+  </footer>
+
+  <!-- GSAP core + plugins (sync, run in order). -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/Flip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+
+  <!-- main.js is a classic script: deterministic order after CDN scripts above. -->
+  <script src="main.js?v=20260529-171"></script>
+  <!-- Slice Mask hover effect on the Related Projects rail (WebGL). -->
+  <script src="related-slice.js?v=7"></script>
+</body>
+</html>

@@ -116,11 +116,22 @@
     <div class="control-group">
       <span class="control-label">Color blend</span>
       <div class="chips" id="blendChips">
-        <button class="chip" data-blend="0" aria-pressed="true">Multiply</button>
-        <button class="chip" data-blend="1" aria-pressed="false">Color burn</button>
-        <button class="chip" data-blend="2" aria-pressed="false">Overlay</button>
-        <button class="chip" data-blend="3" aria-pressed="false">Screen</button>
-        <button class="chip" data-blend="4" aria-pressed="false">Soft light</button>
+        <button class="chip" data-blend="0" aria-pressed="false">Normal</button>
+        <button class="chip" data-blend="1" aria-pressed="true">Multiply</button>
+        <button class="chip" data-blend="2" aria-pressed="false">Screen</button>
+        <button class="chip" data-blend="3" aria-pressed="false">Overlay</button>
+        <button class="chip" data-blend="4" aria-pressed="false">Darken</button>
+        <button class="chip" data-blend="5" aria-pressed="false">Lighten</button>
+        <button class="chip" data-blend="6" aria-pressed="false">Color dodge</button>
+        <button class="chip" data-blend="7" aria-pressed="false">Color burn</button>
+        <button class="chip" data-blend="8" aria-pressed="false">Hard light</button>
+        <button class="chip" data-blend="9" aria-pressed="false">Soft light</button>
+        <button class="chip" data-blend="10" aria-pressed="false">Difference</button>
+        <button class="chip" data-blend="11" aria-pressed="false">Exclusion</button>
+        <button class="chip" data-blend="12" aria-pressed="false">Hue</button>
+        <button class="chip" data-blend="13" aria-pressed="false">Saturation</button>
+        <button class="chip" data-blend="14" aria-pressed="false">Color</button>
+        <button class="chip" data-blend="15" aria-pressed="false">Luminosity</button>
       </div>
     </div>
 
@@ -181,18 +192,49 @@
       vec2 s = (tA > bA) ? vec2(bA/tA, 1.0) : vec2(1.0, tA/bA);
       return (uv - 0.5)*s + 0.5;
     }
+    // ── non-separable blend helpers (W3C compositing spec) ──
+    float bLum(vec3 c){ return dot(c, vec3(0.3, 0.59, 0.11)); }
+    vec3 bClip(vec3 c){
+      float l = bLum(c);
+      float n = min(min(c.r,c.g),c.b);
+      float x = max(max(c.r,c.g),c.b);
+      if(n < 0.0) c = l + (c-l)*l/(l-n);
+      if(x > 1.0) c = l + (c-l)*(1.0-l)/(x-l);
+      return c;
+    }
+    vec3 bSetLum(vec3 c, float l){ return bClip(c + (l - bLum(c))); }
+    float bSat(vec3 c){ return max(max(c.r,c.g),c.b) - min(min(c.r,c.g),c.b); }
+    vec3 bSetSat(vec3 c, float s){
+      float mn = min(min(c.r,c.g),c.b);
+      float mx = max(max(c.r,c.g),c.b);
+      return (mx > mn) ? (c - mn) * s / (mx - mn) : vec3(0.0);
+    }
+    vec3 hardLight(vec3 base, vec3 c){
+      return vec3(
+        c.r<0.5? 2.0*base.r*c.r : 1.0-2.0*(1.0-base.r)*(1.0-c.r),
+        c.g<0.5? 2.0*base.g*c.g : 1.0-2.0*(1.0-base.g)*(1.0-c.g),
+        c.b<0.5? 2.0*base.b*c.b : 1.0-2.0*(1.0-base.b)*(1.0-c.b));
+    }
     vec3 blendColor(vec3 base, vec3 c, int m){
       vec3 r;
-      if(m==0)      r = base*c;                                   // multiply
-      else if(m==1) r = 1.0 - (1.0-base)/max(c, 1e-3);            // color burn
-      else if(m==2) r = vec3(                                     // overlay
-        base.r<0.5? 2.0*base.r*c.r : 1.0-2.0*(1.0-base.r)*(1.0-c.r),
-        base.g<0.5? 2.0*base.g*c.g : 1.0-2.0*(1.0-base.g)*(1.0-c.g),
-        base.b<0.5? 2.0*base.b*c.b : 1.0-2.0*(1.0-base.b)*(1.0-c.b));
-      else if(m==3) r = 1.0-(1.0-base)*(1.0-c);                   // screen
-      else          r = mix(2.0*base*c + base*base*(1.0-2.0*c),   // soft light
-                            sqrt(base)*(2.0*c-1.0)+2.0*base*(1.0-c),
-                            step(0.5,c));
+      if(m==0)       r = c;                                       // normal
+      else if(m==1)  r = base*c;                                  // multiply
+      else if(m==2)  r = 1.0-(1.0-base)*(1.0-c);                  // screen
+      else if(m==3)  r = hardLight(c, base);                      // overlay
+      else if(m==4)  r = min(base, c);                            // darken
+      else if(m==5)  r = max(base, c);                            // lighten
+      else if(m==6)  r = min(vec3(1.0), base/max(1.0-c, 1e-3));   // color dodge
+      else if(m==7)  r = 1.0 - min(vec3(1.0), (1.0-base)/max(c, 1e-3)); // color burn
+      else if(m==8)  r = hardLight(base, c);                      // hard light
+      else if(m==9)  r = mix(2.0*base*c + base*base*(1.0-2.0*c),  // soft light
+                             sqrt(base)*(2.0*c-1.0)+2.0*base*(1.0-c),
+                             step(0.5,c));
+      else if(m==10) r = abs(base-c);                             // difference
+      else if(m==11) r = base+c-2.0*base*c;                       // exclusion
+      else if(m==12) r = bSetLum(bSetSat(c, bSat(base)), bLum(base));  // hue
+      else if(m==13) r = bSetLum(bSetSat(base, bSat(c)), bLum(base));  // saturation
+      else if(m==14) r = bSetLum(c, bLum(base));                  // color
+      else           r = bSetLum(base, bLum(c));                  // luminosity
       return clamp(r, 0.0, 1.0);
     }
     float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
@@ -228,131 +270,167 @@
     }`;
 
   // ---- Effect fragment shaders (body uses HEADER helpers) ----------
+  // Every effect TRANSFORMS the image geometrically (displace / blur / mosaic)
+  // so it reads on dark imagery where a flat colour-reveal would be invisible.
+  // `env = sin(progress*PI)` peaks mid-transition and returns to 0 at both ends.
   const EFFECTS = [
-
-  { name:'Ember Dissolve', tech:'fbm threshold · burnt edge glow',
-    frag: HEADER + `
-    void main(){
-      vec2 uv  = coverUV(v_uv, u_imgRes, u_res);
-      vec2 zuv = coverUV(zoomUV(v_uv), u_imgRes, u_res);
-      vec3 img = texture2D(u_tex, zuv).rgb;
-      vec3 ov  = overlaid(texture2D(u_tex, uv).rgb);
-
-      float n  = fbm(v_uv*4.0 + 7.3);
-      float e  = 0.14;                              // edge softness
-      float p  = u_progress*(1.0+2.0*e) - e;        // expand so it fully clears
-      float reveal = smoothstep(n-e, n+e, p);
-
-      vec3 col = mix(ov, img, reveal);
-
-      // ember ring sitting on the burn front
-      float band = smoothstep(0.0, e, p-n) * (1.0 - smoothstep(e, e*2.6, p-n));
-      vec3 ember = mix(vec3(1.0,0.32,0.05), vec3(1.0,0.85,0.25), band);
-      col += ember * band * 1.4 * (1.0 - smoothstep(0.85,1.0,u_progress));
-
-      gl_FragColor = vec4(col,1.0);
-    }`
-  },
-
-  { name:'Signal Glitch', tech:'block displace · RGB split',
-    frag: HEADER + `
-    void main(){
-      float gl = sin(u_progress*3.14159);           // peaks mid-transition
-      // horizontal block jitter
-      float row = floor(v_uv.y*16.0);
-      float r   = hash(vec2(row, floor(u_time*14.0)));
-      float shift = (r-0.5) * 0.18 * gl;
-      vec2 j = vec2(shift, 0.0);
-
-      vec2 zuv = coverUV(zoomUV(v_uv)+j, u_imgRes, u_res);
-      float ca = 0.02*gl + 0.004;
-      float rC = texture2D(u_tex, zuv+vec2(ca,0.0)).r;
-      float gC = texture2D(u_tex, zuv).g;
-      float bC = texture2D(u_tex, zuv-vec2(ca,0.0)).b;
-      vec3 img = vec3(rC,gC,bC);
-
-      vec2 uv = coverUV(v_uv, u_imgRes, u_res);
-      vec3 ov = overlaid(texture2D(u_tex, uv).rgb);
-
-      // blocky reveal: cells flip in as progress rises
-      float cells = hash(floor(v_uv*vec2(10.0,14.0)) + 1.0);
-      float reveal = step(cells, u_progress*1.15);
-
-      vec3 col = mix(ov, img, reveal);
-      // scanline flicker on the moving front
-      col += (hash(vec2(v_uv.y*220.0, floor(u_time*30.0)))-0.5)*0.12*gl;
-      gl_FragColor = vec4(col,1.0);
-    }`
-  },
 
   { name:'Liquid Melt', tech:'flowing fbm displacement',
     frag: HEADER + `
     void main(){
-      float flow = fbm(v_uv*3.0 + vec2(0.0, -u_time*0.25));
-      float amp  = sin(u_progress*3.14159) * 0.06;  // displace most mid-way
-      vec2 d = vec2(fbm(v_uv*4.0+flow)-0.5, flow-0.5) * amp;
+      float flow = fbm(v_uv*2.6 + vec2(0.0, -u_time*0.11));   // slower flow
+      float amp  = sin(u_progress*3.14159) * 0.05;
+      vec2 d = vec2(fbm(v_uv*3.4+flow)-0.5, flow-0.5) * amp;
 
       vec2 zuv = coverUV(zoomUV(v_uv)+d, u_imgRes, u_res);
       vec2 uv  = coverUV(v_uv+d, u_imgRes, u_res);
       vec3 img = texture2D(u_tex, zuv).rgb;
       vec3 ov  = overlaid(texture2D(u_tex, uv).rgb);
 
-      float e = 0.16;
+      float e = 0.2;
       float p = u_progress*(1.0+2.0*e) - e;
       float reveal = smoothstep(flow-e, flow+e, p);
 
       vec3 col = mix(ov, img, reveal);
-      // glossy teal meniscus at the melt line
       float line = smoothstep(0.0,e,p-flow)*(1.0-smoothstep(e,e*2.0,p-flow));
-      col = mix(col, u_overlay*1.15, line*0.5);
+      col = mix(col, u_overlay*1.15, line*0.45);
       gl_FragColor = vec4(col,1.0);
     }`
   },
 
-  { name:'Cursor Ripple', tech:'radial wave from pointer',
+  { name:'Pixel Resolve', tech:'mosaic → sharp focus',
     frag: HEADER + `
     void main(){
-      vec2 asp = vec2(u_res.x/u_res.y, 1.0);
-      float dist = distance(v_uv*asp, u_mouse*asp);
-      float radius = u_progress*1.6;
-      float env = sin(clamp(u_progress,0.0,1.0)*3.14159);  // 0 at idle & full
+      // coarse blocks at idle, resolving to near-native at full hover
+      float cells = mix(14.0, 320.0, smoothstep(0.0,1.0,u_progress));
+      float gx = cells, gy = cells * (u_res.y/u_res.x);
+      vec2 q = (floor(v_uv*vec2(gx,gy)) + 0.5) / vec2(gx,gy);
 
-      // ripple distortion riding the expanding front
-      float wave = sin(dist*34.0 - u_time*7.0);
-      float ring = smoothstep(0.18,0.0,abs(dist-radius));
-      vec2 dir = normalize(v_uv - u_mouse + 1e-4);
-      vec2 d = dir * wave * 0.018 * ring * env;
-
-      vec2 zuv = coverUV(zoomUV(v_uv)+d, u_imgRes, u_res);
-      vec2 uv  = coverUV(v_uv, u_imgRes, u_res);
+      vec2 zuv = coverUV(zoomUV(q), u_imgRes, u_res);
       vec3 img = texture2D(u_tex, zuv).rgb;
-      vec3 ov  = overlaid(texture2D(u_tex, uv).rgb);
+      vec3 ov  = overlaid(img);
 
-      float reveal = smoothstep(radius, radius-0.16, dist);
+      float reveal = smoothstep(0.12, 0.82, u_progress);
       vec3 col = mix(ov, img, reveal);
-      col += u_overlay * ring * 0.3 * env;  // bright leading ring (transition only)
       gl_FragColor = vec4(col,1.0);
     }`
   },
 
-  { name:'Ink Wipe', tech:'diagonal sweep · torn noise edge',
+  { name:'Slice Shutter', tech:'columns slide into place',
     frag: HEADER + `
     void main(){
-      vec2 zuv = coverUV(zoomUV(v_uv), u_imgRes, u_res);
-      vec2 uv  = coverUV(v_uv, u_imgRes, u_res);
-      vec3 img = texture2D(u_tex, zuv).rgb;
-      vec3 ov  = overlaid(texture2D(u_tex, uv).rgb);
+      float cols = 16.0;
+      float ci = floor(v_uv.x*cols);
+      float rnd = hash(vec2(ci, 7.0));
+      float dir = rnd<0.5 ? 1.0 : -1.0;
+      float env = 1.0 - u_progress;                      // 1 idle → 0 full
+      float off = dir * env * (0.12 + rnd*0.28);         // per-column vertical slide
 
-      float diag = (v_uv.x*0.65 + (1.0-v_uv.y)*0.35);   // top-left -> bottom-right
-      float torn = (fbm(v_uv*7.0)-0.5)*0.22;
-      float e = 0.06;
-      float p = u_progress*(1.0+0.3) - 0.15;
-      float reveal = smoothstep(diag+torn-e, diag+torn+e, p);
+      vec2 suv = vec2(v_uv.x, fract(v_uv.y + off));
+      vec2 zuv = coverUV(zoomUV(suv), u_imgRes, u_res);
+      vec3 img = texture2D(u_tex, zuv).rgb;
+      vec3 ov  = overlaid(img);
+
+      float reveal = smoothstep(0.1, 0.9, u_progress);
+      vec3 col = mix(ov, img, reveal);
+
+      // thin teal seam between sliding columns (fades as they align)
+      float seam = smoothstep(0.02, 0.0, abs(fract(v_uv.x*cols)-0.5)-0.46);
+      col = mix(col, u_overlay, seam * env * 0.5);
+      gl_FragColor = vec4(col,1.0);
+    }`
+  },
+
+  { name:'Slice Mask', tech:'soft cascading slice reveal',
+    frag: HEADER + `
+    void main(){
+      float slices = 16.0;
+      float idx   = floor(v_uv.y * slices);
+      float order = idx / (slices - 1.0);             // top → bottom stagger
+      float span  = 0.5;                              // generous overlap = gentle
+      float local = clamp(u_progress*(1.0+span) - order*span, 0.0, 1.0);
+      float reveal = smoothstep(0.0, 1.0, local);
+
+      // gentle slide: alternating slices ease in from a few % (subtle, not a shutter)
+      float dir   = mod(idx,2.0)<0.5 ? 1.0 : -1.0;
+      float slide = dir * (1.0 - reveal) * 0.025;     // max 2.5%
+      vec2 suv = vec2(v_uv.x + slide, v_uv.y);
+
+      vec2 zuv  = coverUV(zoomUV(suv), u_imgRes, u_res);
+      vec3 img  = texture2D(u_tex, zuv).rgb;
+      vec3 base = texture2D(u_tex, coverUV(suv,u_imgRes,u_res)).rgb;
+
+      // covered slice = teal duotone of the photo, so it reads even on dark imagery
+      vec3 duo = u_overlay * (0.30 + 0.75 * bLum(base));
+      vec3 ov  = mix(overlaid(base), duo, 0.6);
 
       vec3 col = mix(ov, img, reveal);
-      // wet ink edge in accent
-      float edge = smoothstep(0.0,e,p-(diag+torn))*(1.0-smoothstep(e,e*3.0,p-(diag+torn)));
-      col = mix(col, u_overlay*0.85, edge*0.7);
+      gl_FragColor = vec4(col,1.0);
+    }`
+  },
+
+  { name:'Zoom Blur', tech:'radial blur punch',
+    frag: HEADER + `
+    // stronger push than the global 10% — scales the image up ~35% on hover
+    vec2 zoomUVbig(vec2 uv){ float z = 1.0 + 0.35 * u_progress; return (uv-0.5)/z + 0.5; }
+    void main(){
+      vec2 c = vec2(0.5);
+      float strength = sin(u_progress*3.14159) * 0.22;   // blur peaks mid
+      vec3 acc = vec3(0.0);
+      for(int i=0;i<14;i++){
+        float s = (float(i)/13.0 - 0.5);
+        vec2 suv = v_uv - (v_uv - c) * s * strength;
+        vec2 zuv = coverUV(zoomUVbig(suv), u_imgRes, u_res);
+        acc += texture2D(u_tex, zuv).rgb;
+      }
+      vec3 img = acc / 14.0;
+      vec3 ov  = overlaid(texture2D(u_tex, coverUV(v_uv,u_imgRes,u_res)).rgb);
+
+      float reveal = smoothstep(0.08, 0.72, u_progress);
+      vec3 col = mix(ov, img, reveal);
+      gl_FragColor = vec4(col,1.0);
+    }`
+  },
+
+  { name:'Wave Warp', tech:'water-surface ripple',
+    frag: HEADER + `
+    void main(){
+      float env = sin(u_progress*3.14159);
+      float w = env * 0.035;
+      vec2 suv = v_uv;
+      suv.x += sin(v_uv.y*11.0 + u_time*1.6) * w;
+      suv.y += sin(v_uv.x*9.0  - u_time*1.3) * w;
+
+      vec2 zuv = coverUV(zoomUV(suv), u_imgRes, u_res);
+      vec3 img = texture2D(u_tex, zuv).rgb;
+      vec3 ov  = overlaid(texture2D(u_tex, coverUV(v_uv,u_imgRes,u_res)).rgb);
+
+      float reveal = smoothstep(0.1, 0.85, u_progress);
+      vec3 col = mix(ov, img, reveal);
+      // subtle specular glint riding the wave crests
+      col += u_overlay * max(0.0, sin(v_uv.x*9.0 - u_time*1.3)) * env * 0.07;
+      gl_FragColor = vec4(col,1.0);
+    }`
+  },
+
+  { name:'Smear Push', tech:'directional motion blur',
+    frag: HEADER + `
+    void main(){
+      float env = sin(u_progress*3.14159);
+      vec2 dirv = vec2(-1.0, 0.0);                 // smear toward the left
+      vec3 acc = vec3(0.0);
+      for(int i=0;i<12;i++){
+        float s = float(i)/12.0;
+        vec2 suv = v_uv + dirv * s * 0.14 * env;
+        vec2 zuv = coverUV(zoomUV(suv), u_imgRes, u_res);
+        acc += texture2D(u_tex, zuv).rgb;
+      }
+      vec3 img = acc / 12.0;
+      vec3 ov  = overlaid(texture2D(u_tex, coverUV(v_uv,u_imgRes,u_res)).rgb);
+
+      // left-to-right wipe led by the smear
+      float reveal = smoothstep(v_uv.x-0.25, v_uv.x+0.05, u_progress*1.4 - 0.2);
+      vec3 col = mix(ov, img, reveal);
       gl_FragColor = vec4(col,1.0);
     }`
   },
@@ -361,7 +439,7 @@
 
   // ---- WebGL plumbing -------------------------------------------------
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
-  let BLEND = 0;
+  let BLEND = 1;
   let OSTRENGTH = 1.0;
   let TINT = [0x9A/255, 0xC5/255, 0xC4/255];
   let IMG_URL = 'assets/img/cases/_related-cases-thumbs/thumb-cartier-1.jpg';
@@ -422,14 +500,15 @@
       gl, prog, U, tex, canvas, stage,
       imgRes:[1,1], progress:0, target:0, hovered:false,
       mouse:[0.5,0.5], mTarget:[0.5,0.5],
+      animFrom:0, animStart:0, animDur:0,   // eased duration tween
     };
     loadTexture(card, IMG_URL);
     sizeCanvas(card);
     cards.push(card);
 
-    // pointer wiring
-    stage.addEventListener('pointerenter', () => { card.hovered = true; card.target = 1; kick(); });
-    stage.addEventListener('pointerleave', () => { card.hovered = false; card.target = 0; kick(); });
+    // pointer wiring — slow, smooth eased tween (ease longer on the way in)
+    stage.addEventListener('pointerenter', () => { card.hovered = true;  setTarget(card, 1, 1300); kick(); });
+    stage.addEventListener('pointerleave', () => { card.hovered = false; setTarget(card, 0, 1000); kick(); });
     stage.addEventListener('pointermove', (e) => {
       const r = stage.getBoundingClientRect();
       card.mTarget = [(e.clientX-r.left)/r.width, 1-(e.clientY-r.top)/r.height];
@@ -467,8 +546,19 @@
       card.imgRes = [img.naturalWidth, img.naturalHeight];
       renderCard(card, performance.now()/1000); // paint idle frame
     };
-    img.onerror = () => console.warn('image failed:', url);
-    img.src = url;
+    img.onerror = () => {
+      // Don't leave a stale/old texture on screen when a file is missing —
+      // reset to a neutral fill so a deleted/renamed image can't "stick".
+      console.warn('image failed:', url);
+      const gl = card.gl;
+      gl.bindTexture(gl.TEXTURE_2D, card.tex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([30,30,30,255]));
+      card.imgRes = [1,1];
+      renderCard(card, performance.now()/1000);
+    };
+    // Cache-bust: the `serve` dev server sends no Cache-Control, so a replaced
+    // image under the same filename can otherwise be served stale from cache.
+    img.src = url + (url.includes('?') ? '&' : '?') + 'cb=' + Date.now();
   }
 
   function sizeCanvas(card){
@@ -487,7 +577,7 @@
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, card.tex);
     gl.uniform1i(U.tex, 0);
-    gl.uniform1f(U.progress, easeOut(card.progress));
+    gl.uniform1f(U.progress, card.progress);
     gl.uniform1f(U.time, t);
     gl.uniform2f(U.mouse, card.mouse[0], card.mouse[1]);
     gl.uniform2f(U.res, card.canvas.width, card.canvas.height);
@@ -498,7 +588,16 @@
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  function easeOut(x){ return 1 - Math.pow(1-x, 3); }
+  function easeInOutCubic(x){ return x<0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; }
+
+  // Begin an eased tween of `progress` toward `to` over `dur` ms.
+  function setTarget(card, to, dur){
+    if(card.target === to && card.animDur) return;
+    card.animFrom  = card.progress;
+    card.target    = to;
+    card.animStart = performance.now();
+    card.animDur   = dur;
+  }
 
   // ---- single shared animation loop ----------------------------------
   let running = false;
@@ -508,14 +607,21 @@
     const t = now/1000;
     let active = false;
     for(const card of cards){
-      // smooth progress + pointer toward targets
-      card.progress += (card.target - card.progress) * 0.12;
-      card.mouse[0] += (card.mTarget[0]-card.mouse[0])*0.2;
-      card.mouse[1] += (card.mTarget[1]-card.mouse[1])*0.2;
-      const moving = Math.abs(card.target-card.progress) > 0.001;
-      const liveTime = card.hovered || card.progress > 0.01; // time-based fx need frames
-      if(moving || liveTime){
-        if(Math.abs(card.target-card.progress) <= 0.001) card.progress = card.target;
+      // eased duration tween toward target
+      let animating = false;
+      if(card.animDur){
+        const tt = Math.min(1, (now - card.animStart) / card.animDur);
+        card.progress = card.animFrom + (card.target - card.animFrom) * easeInOutCubic(tt);
+        animating = tt < 1;
+        if(!animating) card.progress = card.target;
+      }
+      // smooth pointer follow
+      card.mouse[0] += (card.mTarget[0]-card.mouse[0])*0.18;
+      card.mouse[1] += (card.mTarget[1]-card.mouse[1])*0.18;
+
+      // time-based effects (liquid/wave) need frames while hovered
+      const liveTime = card.hovered || card.progress > 0.002;
+      if(animating || liveTime){
         renderCard(card, t);
         active = true;
       }
@@ -562,7 +668,7 @@
   // debug hook (harmless): force-render a card at a given progress
   window.__lab = {
     cards,
-    show(i, p){ const c = cards[i]; if(!c) return; c.progress = c.target = p; renderCard(c, performance.now()/1000); },
+    show(i, p){ const c = cards[i]; if(!c) return; c.progress = c.target = p; c.animDur = 0; renderCard(c, performance.now()/1000); },
     showAll(p){ cards.forEach((c,i)=>this.show(i,p)); },
   };
 })();

@@ -255,38 +255,12 @@
       link.dataset.maskDone = '1';
     });
 
-    /* ── Language panel ──────────────────────────────────────────────────
-       Clicking the "English" trigger toggles a nav-wide data-lang-open
-       attribute. CSS handles the staggered swap of menu ↔ lang-panel. */
-    nav.querySelectorAll('[data-lang-toggle]').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        nav.dataset.langOpen = nav.dataset.langOpen === 'true' ? 'false' : 'true';
-      });
-    });
-    nav.querySelectorAll('[data-lang-close]').forEach((el) => {
-      el.addEventListener('click', (e) => {
-        e.preventDefault();
-        nav.dataset.langOpen = 'false';
-      });
-    });
-    nav.querySelectorAll('[data-lang-option]').forEach((el) => {
-      el.addEventListener('click', () => {
-        // Close shortly after selection so the user sees their choice.
-        setTimeout(() => { nav.dataset.langOpen = 'false'; }, 200);
-      });
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && nav.dataset.langOpen === 'true') {
-        nav.dataset.langOpen = 'false';
-      }
-    });
-    // Click outside the nav while the lang panel is open → close it.
-    document.addEventListener('click', (e) => {
-      if (nav.dataset.langOpen !== 'true') return;
-      if (nav.contains(e.target)) return;
-      nav.dataset.langOpen = 'false';
-    });
+    /* The legacy in-nav language drawer was removed in favour of the new
+       language banner (runLangBanner). The handlers that used to toggle
+       `data-lang-open` here were also bound to `[data-lang-toggle]`, which
+       the new nav globe also uses — so every globe click both opened the
+       banner AND set `data-lang-open="true"`, which the legacy CSS uses
+       to hide the logo. Drop those handlers entirely. */
 
     /* ── Compact / expanded state machine ────────────────────────────────
        Goal: deterministic, smooth, user-intent-driven. Three layers
@@ -647,15 +621,25 @@
     gsap.set('#hiSub',   { opacity: 0, y: 18 });
     // illustEl opacity set to 0 via CSS
 
+    // Hero illustration is either the default VCA SVG (per-path reveal) or,
+    // for other cases, a single image via [data-hero-img]. [data-hero-svg]
+    // can override the SVG source.
+    const heroImg = illustEl && illustEl.dataset.heroImg;
+    const svgSrc  = (illustEl && illustEl.dataset.heroSvg) || 'assets/img/cases/vca-bolshoi/vca-bolshoi-header.svg';
+
     // ── Load SVG inline for per-path animation ────────────────────────────
     return new Promise((resolve) => {
-      fetch('assets/img/cases/vca-bolshoi/vca-bolshoi-header.svg')
-        .then(r => r.text())
-        .catch(() => '')
+      const load = heroImg
+        ? Promise.resolve('')                         // image hero — skip SVG fetch
+        : fetch(svgSrc).then(r => r.text()).catch(() => '');
+      load
         .then((svgText) => {
-          let basePaths = [], accentPaths = [];
+          let shapes = [];
+          let drawOn = false;   // stroke draw-on (line-art) vs opacity fade (fills)
 
-          if (svgText && illustEl) {
+          if (heroImg && illustEl) {
+            illustEl.innerHTML = `<img class="hi-illustration__img" src="${heroImg}" alt="" decoding="async">`;
+          } else if (svgText && illustEl) {
             illustEl.innerHTML = svgText;
             const svgEl = illustEl.querySelector('svg');
             if (svgEl) {
@@ -665,22 +649,44 @@
               // Let CSS flexbox center it — just strip inline sizing
               svgEl.style.cssText = 'pointer-events:none;';
 
-              // The current illustration is overwhelmingly teal (~130 accent
-              // paths), so a base/accent split made the accent stagger explode
-              // to >12s. Reveal ALL paths in a single bottom→top stagger,
-              // sorted by vertical centre (getBBox Y desc) so the shoe rises
-              // up from the ground. accentPaths stays empty.
-              const all = [...svgEl.querySelectorAll('path')];
-              basePaths = all.sort((a, b) => {
-                try {
-                  const ba = a.getBBox(), bb = b.getBBox();
-                  return (bb.y + bb.height / 2) - (ba.y + ba.height / 2);
-                } catch { return 0; }
-              });
-              accentPaths = [];
+              // Content-agnostic reveal: gather EVERY drawable shape (paths,
+              // lines, basic shapes — fills or strokes), then order them
+              // bottom→top by bounding-box centre (getBBox Y desc) so any
+              // header SVG rises into place with the same principle.
+              shapes = [...svgEl.querySelectorAll('path, line, polyline, polygon, circle, ellipse, rect')]
+                .sort((a, b) => {
+                  try {
+                    const ba = a.getBBox(), bb = b.getBBox();
+                    return (bb.y + bb.height / 2) - (ba.y + ba.height / 2);
+                  } catch { return 0; }
+                });
 
-              // Hide all paths — the JS stagger fades them in.
-              gsap.set(all, { opacity: 0 });
+              // Pick the reveal style from the SVG's own nature, so it stays
+              // agnostic to the file: if most shapes are stroked outlines with
+              // a measurable length (line-art), DRAW each one on via
+              // stroke-dashoffset; otherwise (solid fills) fall back to the
+              // bottom→top opacity fade. Same ordering principle either way.
+              const lengths = new Map();
+              const strokable = shapes.filter((s) => {
+                let len = 0;
+                try { len = s.getTotalLength(); } catch { len = 0; }
+                lengths.set(s, len);
+                const stroke = getComputedStyle(s).stroke;
+                return len > 0 && stroke && stroke !== 'none';
+              });
+              drawOn = shapes.length > 0 && strokable.length >= shapes.length / 2;
+
+              if (drawOn) {
+                // Prime each stroke fully "undrawn"; shapes stay opaque (their
+                // fill is none, so only the hidden stroke is invisible).
+                shapes.forEach((s) => {
+                  const len = lengths.get(s) || 0;
+                  s.style.strokeDasharray  = len;
+                  s.style.strokeDashoffset = len;
+                });
+              } else {
+                gsap.set(shapes, { opacity: 0 });
+              }
             }
           }
 
@@ -710,33 +716,28 @@
           // 5 — Illustration layer fades in (just before the path reveal)
           tl.to('#hiIllustration', { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0.3);
 
-          // 6 — All SVG paths fade in bottom→top. each:0.012 across ~144
-          //     paths ≈ 1.7s of staggered transparency reveal.
-          if (basePaths.length) {
-            // Reveal in batches: every GROUP paths fade in simultaneously,
-            // with GAP between successive batches (bottom→top order).
-            const GROUP = 12;   // paths per simultaneous batch
-            const GAP   = 0.09; // delay between batches
-            tl.to(basePaths, {
-              opacity: 1,
-              duration: 0.4,
-              ease: 'power2.out',
-              stagger: (i) => Math.floor(i / GROUP) * GAP,
-            }, 0.55);
+          // 6 — Reveal every shape bottom→top. The total stagger window is
+          //     FIXED (independent of shape count), so a 12-shape or a
+          //     200-shape header animate over the same duration with the
+          //     same rhythm — fully agnostic to the SVG's content.
+          if (shapes.length) {
+            tl.to(shapes, drawOn
+              ? {
+                  strokeDashoffset: 0,            // draw each stroke on
+                  duration: 1.0,
+                  ease: 'power2.inOut',
+                  stagger: { amount: 1.4, from: 0 },
+                }
+              : {
+                  opacity: 1,                     // fade each fill in
+                  duration: 0.5,
+                  ease: 'power2.out',
+                  stagger: { amount: 1.4, from: 0 },
+                },
+              0.55);
           }
 
-          // 7 — Accent (teal) paths pop in last (empty for the current file —
-          //     all paths are revealed together in step 6).
-          if (accentPaths.length) {
-            tl.to(accentPaths, {
-              opacity: 1,
-              duration: 0.3,
-              stagger: 0.09,
-              ease: 'power3.out',
-            }, '>-0.05');
-          }
-
-          // 8 — Brief hold on the final frame
+          // 7 — Brief hold on the final frame
           tl.to({}, { duration: 0.3 });
         });
     });
@@ -922,9 +923,24 @@
       //    instead of scrolling (also great on trackpads + touch).
       const galleryArrow = document.createElement('button');
       galleryArrow.className = 'gallery-arrow';
-      galleryArrow.setAttribute('aria-label', 'Next highlight');
-      galleryArrow.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>';
+      galleryArrow.setAttribute('aria-label', 'Close highlights');
+      galleryArrow.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
       document.body.appendChild(galleryArrow);
+
+      // ── Horizontal scroll progress bar — spans the viewport bottom, fills in
+      //    accent as the rail scrolls through the highlights (expanded state).
+      const galleryProgress = document.createElement('div');
+      galleryProgress.className = 'gallery-progress';
+      galleryProgress.innerHTML = '<span class="gallery-progress__fill"></span>';
+      document.body.appendChild(galleryProgress);
+      const galleryProgressFill = galleryProgress.querySelector('.gallery-progress__fill');
+      const updateGalleryProgress = () => {
+        if (!galleryProgressFill || !rail) return;
+        const dist = getDistance() || 1;
+        const railX = -(gsap.getProperty(rail, 'x') || 0);
+        const p = Math.min(1, Math.max(0, railX / dist));
+        galleryProgressFill.style.transform = 'scaleX(' + p + ')';
+      };
 
       let pinTween = null;
       let galleryST = null;
@@ -997,10 +1013,11 @@
             pin: true,
             scrub: 0.6,
             invalidateOnRefresh: true,
-            onEnter:      () => { galleryArrow.classList.add('gallery-arrow--visible'); },
-            onLeave:      () => { galleryArrow.classList.remove('gallery-arrow--visible'); },
-            onEnterBack:  () => { galleryArrow.classList.add('gallery-arrow--visible'); },
-            onLeaveBack:  () => { galleryArrow.classList.remove('gallery-arrow--visible'); },
+            onEnter:      () => { galleryArrow.classList.add('gallery-arrow--visible'); galleryProgress.classList.add('gallery-progress--visible'); },
+            onLeave:      () => { galleryArrow.classList.remove('gallery-arrow--visible'); galleryProgress.classList.remove('gallery-progress--visible'); },
+            onEnterBack:  () => { galleryArrow.classList.add('gallery-arrow--visible'); galleryProgress.classList.add('gallery-progress--visible'); },
+            onLeaveBack:  () => { galleryArrow.classList.remove('gallery-arrow--visible'); galleryProgress.classList.remove('gallery-progress--visible'); },
+            onUpdate:     updateGalleryProgress,
           },
         });
         galleryST = pinTween.scrollTrigger;
@@ -1073,10 +1090,15 @@
         if (rule)             gsap.set(rule,        { scaleX: 0, transformOrigin: 'left center' });
         if (caption)          gsap.set(caption,     { y: 16, opacity: 0 });
 
-        const triggerEl = pinTween ? pinSection : textPanel;
+        // The HIGHLIGHTS panel is the FIRST panel — it's on-screen from the
+        // rail's start, so a containerAnimation 'enter from the right' trigger
+        // never fires for it, and a 'top top' trigger on the pinned section is
+        // unreliable (pin footgun). Trigger off the OUTER, non-pinned .gallery
+        // section with a plain vertical start so it fires once on every page.
+        const titleTrigger = gallerySection || textPanel;
         ScrollTrigger.create({
-          trigger: triggerEl,
-          start: 'top top',
+          trigger: titleTrigger,
+          start: 'top 70%',
           once: true,
           onEnter() {
             const tl = gsap.timeline({ id: 'highlightsTitle', defaults: { ease: 'expo.out' } });
@@ -1166,6 +1188,19 @@
     cursor.className = 'cursor';
     cursor.setAttribute('aria-hidden', 'true');
     cursor.dataset.hidden = 'true';
+    // Rotating "PLAY PROJECT SHOWREEL" ring — visible only in [data-mode="play"]
+    // state (hovering the video block). Text follows a clockwise circular path;
+    // CSS keyframe rotates the whole SVG so the type orbits the play disc.
+    cursor.innerHTML = `
+      <svg class="cursor__ring" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <path id="cursor-ring-path" d="M 50,15 a 35,35 0 1,1 0,70 a 35,35 0 1,1 0,-70"/>
+        </defs>
+        <text class="cursor__ring-text">
+          <textPath href="#cursor-ring-path" startOffset="0">PLAY&#160;SHOWREEL&#160;·&#160;PLAY&#160;SHOWREEL&#160;·&#160;</textPath>
+        </text>
+      </svg>
+    `;
     document.body.appendChild(cursor);
 
     let mx = window.innerWidth / 2, my = window.innerHeight / 2;
@@ -1291,44 +1326,42 @@
     // Static 3-up row — no pin, no horizontal scroll. The rail itself sits
     // at 100 vw and the three cards each take 1/3 of it (see CSS).
 
+    // Slice-mask scroll reveal — cards wipe up via clip-path when the section
+    // enters the viewport. ScrollTrigger.create with a standalone onEnter keeps
+    // the animation tween separate from scroll tracking (avoids paused-tween
+    // conflicts when Lenis fires ScrollTrigger.update incrementally).
+    if (!reduced) {
+      const cards = Array.from(section.querySelectorAll('[data-related-card]'));
+      gsap.set(cards, { clipPath: 'inset(0 0 100% 0 round 4px)' });
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top 80%',
+        once: true,
+        onEnter: () => gsap.to(cards, {
+          clipPath: 'inset(0 0 0% 0 round 4px)',
+          duration: 1.1,
+          ease: 'expo.out',
+          stagger: 0.12,
+        }),
+      });
+    }
+
     // Pointer parallax — each card shifts its image opposite to the
     // pointer's position inside the card. Subtle (max ±14px) so it's
     // felt rather than seen. Skipped under reduced-motion.
     if (reduced) return;
-    section.querySelectorAll('[data-related-card]').forEach((card) => {
-      const img = card.querySelector('.related__card-img');
-      if (!img) return;
-      const MAX = 14;
-      let raf = 0;
-      let tx = 0, ty = 0, cx = 0, cy = 0;
-      const tick = () => {
-        cx += (tx - cx) * 0.12;
-        cy += (ty - cy) * 0.12;
-        img.style.transform = `translate3d(${cx}px, ${cy}px, 0) scale(${card.matches(':hover') ? 1.08 : 1})`;
-        if (Math.abs(tx - cx) > 0.05 || Math.abs(ty - cy) > 0.05) {
-          raf = requestAnimationFrame(tick);
-        } else {
-          raf = 0;
-        }
-      };
-      const onMove = (e) => {
-        const r = card.getBoundingClientRect();
-        const nx = ((e.clientX - r.left) / r.width  - 0.5) * -2; // -1..1, inverted
-        const ny = ((e.clientY - r.top)  / r.height - 0.5) * -2;
-        tx = nx * MAX;
-        ty = ny * MAX;
-        if (!raf) raf = requestAnimationFrame(tick);
-      };
-      const onLeave = () => {
-        tx = 0; ty = 0;
-        if (!raf) raf = requestAnimationFrame(tick);
-      };
-      card.addEventListener('mousemove', onMove);
-      card.addEventListener('mouseleave', onLeave);
-    });
+    /* The CSS scale(1.08) + ±14px parallax that used to run here piped a
+       fast unmanaged transform onto .related__card-img right at the moment
+       of hover. With the WebGL Slice Mask (related-slice.js) mounted inside
+       that element, the visual result was "card zooms instantly, THEN the
+       slice mask plays" — not the parallel-zoom-and-slice the lab shows.
+       Disabling so the shader is the only thing animating the cards. */
+    // section.querySelectorAll('[data-related-card]').forEach((card) => { ... });
 
-    // WebGL hover crossfade for cards that declare a hover image.
-    section.querySelectorAll('[data-hover-img]').forEach(initWebGLHover);
+    // The earlier in-line "glitch displacement" WebGL hover (initWebGLHover
+    // below) is superseded by /related-slice.js, which mounts a Slice Mask
+    // shader on the same cards. Disabling here so we don't stack two canvases.
+    // section.querySelectorAll('[data-default-img]').forEach(initWebGLHover);
   }
 
   /* ── WebGL hover crossfade ─────────────────────────────────────────────
@@ -1339,8 +1372,7 @@
      WebGL is unavailable or images fail to load. */
   function initWebGLHover(card) {
     const defaultUrl = card.dataset.defaultImg;
-    const hoverUrl   = card.dataset.hoverImg;
-    if (!defaultUrl || !hoverUrl || !window.gsap) return;
+    if (!defaultUrl || !window.gsap) return;
 
     const canvas = document.createElement('canvas');
     canvas.className = 'related__card-canvas';
@@ -1358,9 +1390,11 @@
         v_uv.y = 1.0 - v_uv.y;
         gl_Position = vec4(a_pos, 0.0, 1.0);
       }`;
-    // Self-displacement crossfade (Ash Thornton). Each image's vertical UV
-     // is offset by the OTHER image's red channel × intensity × progress —
-     // pixels "drag" through one another for a liquid morph.
+    // Self-displacement "glitch" morph on a SINGLE image (both texture units
+    // hold the same photo). Each sample's X is dragged by the image's own red
+    // channel × intensity × progress, so on hover the picture distorts through
+    // itself. A teal overlay (#86B3B3) tints the resting state and clears on
+    // hover to reveal the clean image.
     const FRAG = `
       precision mediump float;
       uniform sampler2D u_tex0;
@@ -1369,6 +1403,7 @@
       uniform vec2 u_res0;
       uniform vec2 u_res1;
       uniform vec2 u_size;
+      uniform vec3 u_overlay;
       varying vec2 v_uv;
 
       // cover-fit a texture into the quad
@@ -1389,12 +1424,14 @@
         vec4 orig1 = texture2D(u_tex0, uv0);
         vec4 orig2 = texture2D(u_tex1, uv1);
 
-        // Displace each image using the other's red channel as X offset
-        // (left↔right liquid morph).
+        // Displace each sample by the red channel as X offset (left↔right drag).
         vec4 c0 = texture2D(u_tex0, vec2(uv0.x + u_progress * (orig2.r * intensity), uv0.y));
         vec4 c1 = texture2D(u_tex1, vec2(uv1.x + (1.0 - u_progress) * (orig1.r * intensity), uv1.y));
 
-        gl_FragColor = mix(c0, c1, u_progress);
+        vec4 base = mix(c0, c1, u_progress);
+        // Teal overlay at 70% on rest → 0% on hover (reveals the clean image).
+        vec3 col = mix(base.rgb, u_overlay, 0.7 * (1.0 - u_progress));
+        gl_FragColor = vec4(col, 1.0);
       }`;
 
     const compile = (type, src) => {
@@ -1429,6 +1466,8 @@
     const uRes0 = gl.getUniformLocation(prog, 'u_res0');
     const uRes1 = gl.getUniformLocation(prog, 'u_res1');
     const uSize = gl.getUniformLocation(prog, 'u_size');
+    const uOverlay = gl.getUniformLocation(prog, 'u_overlay');
+    const OVERLAY = [134/255, 179/255, 179/255];   // #86B3B3
 
     const makeTex = (img, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -1461,12 +1500,12 @@
       gl.uniform2f(uRes0, tex0Res[0], tex0Res[1]);
       gl.uniform2f(uRes1, tex1Res[0], tex1Res[1]);
       gl.uniform2f(uSize, canvas.width, canvas.height);
+      gl.uniform3f(uOverlay, OVERLAY[0], OVERLAY[1], OVERLAY[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
     const loadImg = (url, unit) => new Promise((res, rej) => {
       const img = new Image();
-      img.crossOrigin = 'anonymous';
       img.onload = () => {
         makeTex(img, unit);
         if (unit === 0) tex0Res = [img.naturalWidth, img.naturalHeight];
@@ -1478,7 +1517,8 @@
       img.src = url;
     });
 
-    Promise.all([loadImg(defaultUrl, 0), loadImg(hoverUrl, 1)])
+    // Same image into BOTH units — the morph self-displaces one photo.
+    Promise.all([loadImg(defaultUrl, 0), loadImg(defaultUrl, 1)])
       .then(() => {
         resize();
         render();
@@ -1874,18 +1914,24 @@
      broken by changes to style.css.
      To remove: delete this function and its call in init(). */
   function runDevNav() {
-    const SECTIONS = [
-      { label: 'Hero',         sel: '#heroIntro' },
-      { label: 'Credentials',  sel: '.intro[aria-label="Credentials"]' },
-      { label: 'Video',        sel: '[data-video-bleed]' },
-      { label: 'About',        sel: '.intro[aria-label="About the project"]' },
-      { label: 'Highlights',   sel: '.gallery' },
-      { label: 'Our Method',   sel: '.method--stack' },
-      { label: 'Related',      sel: '.related' },
-      { label: 'Footer',       sel: '.footer' },
-    ]
-      .map(s => ({ label: s.label, el: document.querySelector(s.sel) }))
-      .filter(s => s.el);
+    /* Data-driven: any element with [data-section-anchor="Label"] is added
+       to the dev nav, in document order. Falls back to the original hard-
+       coded case-study list if a page hasn't been tagged yet. */
+    const tagged = Array.from(document.querySelectorAll('[data-section-anchor]'));
+    const SECTIONS = tagged.length
+      ? tagged.map(el => ({ label: el.getAttribute('data-section-anchor'), el }))
+      : ([
+          { label: 'Hero',         sel: '#heroIntro' },
+          { label: 'Credentials',  sel: '.intro[aria-label="Credentials"]' },
+          { label: 'Video',        sel: '[data-video-bleed]' },
+          { label: 'About',        sel: '.intro[aria-label="About the project"]' },
+          { label: 'Highlights',   sel: '.gallery' },
+          { label: 'Our Method',   sel: '.method--stack' },
+          { label: 'Related',      sel: '.related' },
+          { label: 'Footer',       sel: '.footer' },
+        ]
+          .map(s => ({ label: s.label, el: document.querySelector(s.sel) }))
+          .filter(s => s.el));
 
     if (!SECTIONS.length) return;
 
@@ -2303,11 +2349,174 @@
 
     burger.addEventListener('click', () => isOpen ? close() : open());
 
+    // "Contact Us" nav link triggers the same overlay as the burger menu.
+    const contactLink = Array.from(navLinks).find((a) => /contact/i.test(a.textContent));
+    if (contactLink) {
+      contactLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        isOpen ? close() : open();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && isOpen) close();
     });
 
     overlay.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: false });
+  }
+
+  /* ── Video-bleed → fullscreen player ─────────────────────────────────
+     Clicking the [data-video-bleed] section spawns a fullscreen overlay
+     that's FLIPped from the section's current rect up to inset:0 over
+     ~0.85 s. The original looping autoplay stays in flow underneath; the
+     overlay clone starts unmuted at the same currentTime so the open feels
+     continuous. Close reverses the FLIP and removes the overlay.
+
+     Controls — top-right: mute toggle + close (matching the burger ✕);
+                bottom:    play/pause + scrubbable timeline. */
+  function runVideoBleedPlayer() {
+    document.querySelectorAll('[data-video-bleed]').forEach((section) => {
+      const sourceMedia = section.querySelector('.video-bleed__media');
+      if (!sourceMedia) return;
+
+      let openOverlay = null;
+
+      section.addEventListener('click', (ev) => {
+        // Don't reopen if a player is already active for this section.
+        if (openOverlay) return;
+        ev.preventDefault();
+        openOverlay = openPlayer(section, sourceMedia, () => {
+          openOverlay = null;
+        });
+      });
+    });
+  }
+
+  function openPlayer(section, sourceMedia, onClose) {
+    const src = sourceMedia.currentSrc || sourceMedia.src;
+    const startAt = sourceMedia.currentTime || 0;
+
+    // ── Build overlay ───────────────────────────────────────────────
+    const overlay = document.createElement('div');
+    overlay.className = 'video-player';
+    overlay.innerHTML = `
+      <video class="video-player__media" src="${src}" playsinline></video>
+      <div class="video-player__chrome">
+        <div class="video-player__top">
+          <button class="video-player__btn" type="button" data-mute aria-label="Toggle mute">
+            <svg class="ico-sound" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <svg class="ico-mute"  xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9"  x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+          </button>
+          <button class="video-player__btn" type="button" data-close aria-label="Close player">
+            <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="video-player__bottom">
+          <button class="video-player__btn" type="button" data-playpause data-state="playing" aria-label="Play / pause">
+            <svg class="ico-play"  xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg class="ico-pause" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          </button>
+          <input class="video-player__timeline" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek">
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    document.body.classList.add('has-video-player');
+
+    const media     = overlay.querySelector('.video-player__media');
+    const closeBtn  = overlay.querySelector('[data-close]');
+    const muteBtn   = overlay.querySelector('[data-mute]');
+    const playBtn   = overlay.querySelector('[data-playpause]');
+    const timeline  = overlay.querySelector('.video-player__timeline');
+
+    // Sync starting point with the looping background video so the open
+    // reads as one continuous frame lifting off the page.
+    const onMeta = () => {
+      try { media.currentTime = startAt; } catch (e) {}
+      media.removeEventListener('loadedmetadata', onMeta);
+    };
+    media.addEventListener('loadedmetadata', onMeta);
+
+    media.muted = false;
+    media.play().catch(() => { /* autoplay might be blocked; user can click play */ });
+
+    // ── FLIP: from section rect to fullscreen ─────────────────────
+    const r = section.getBoundingClientRect();
+    const sx = Math.max(0.001, r.width  / window.innerWidth);
+    const sy = Math.max(0.001, r.height / window.innerHeight);
+    if (window.gsap) {
+      gsap.fromTo(overlay,
+        { x: r.left, y: r.top, scaleX: sx, scaleY: sy, transformOrigin: '0 0' },
+        { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.85, ease: 'expo.inOut' }
+      );
+    } else {
+      overlay.style.transform = 'none';
+    }
+
+    // ── Wire controls ────────────────────────────────────────────
+    playBtn.addEventListener('click', () => {
+      if (media.paused) {
+        media.play();
+        playBtn.dataset.state = 'playing';
+      } else {
+        media.pause();
+        playBtn.dataset.state = 'paused';
+      }
+    });
+
+    muteBtn.addEventListener('click', () => {
+      media.muted = !media.muted;
+      muteBtn.dataset.muted = String(media.muted);
+    });
+
+    media.addEventListener('play',  () => { playBtn.dataset.state = 'playing'; });
+    media.addEventListener('pause', () => { playBtn.dataset.state = 'paused'; });
+
+    media.addEventListener('timeupdate', () => {
+      if (!media.duration) return;
+      const p = (media.currentTime / media.duration) * 100;
+      timeline.value = p;
+      timeline.style.setProperty('--p', p + '%');
+    });
+    let scrubbing = false;
+    timeline.addEventListener('input', () => {
+      if (!media.duration) return;
+      const t = (parseFloat(timeline.value) / 100) * media.duration;
+      media.currentTime = t;
+      timeline.style.setProperty('--p', timeline.value + '%');
+    });
+    timeline.addEventListener('pointerdown', () => { scrubbing = true; });
+    timeline.addEventListener('pointerup',   () => { scrubbing = false; });
+
+    // ── Close ────────────────────────────────────────────────────
+    const close = () => {
+      if (overlay._closing) return;
+      overlay._closing = true;
+      media.pause();
+      const r2 = section.getBoundingClientRect();
+      const sx2 = Math.max(0.001, r2.width  / window.innerWidth);
+      const sy2 = Math.max(0.001, r2.height / window.innerHeight);
+      const finish = () => {
+        overlay.remove();
+        document.body.classList.remove('has-video-player');
+        document.removeEventListener('keydown', onKey);
+        if (onClose) onClose();
+      };
+      if (window.gsap) {
+        gsap.to(overlay, {
+          x: r2.left, y: r2.top, scaleX: sx2, scaleY: sy2, transformOrigin: '0 0',
+          duration: 0.6, ease: 'expo.in', onComplete: finish,
+        });
+      } else {
+        finish();
+      }
+    };
+    closeBtn.addEventListener('click', close);
+
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+
+    return overlay;
   }
 
   /* ── Init — run phases in order ─────────────────────────────────────── */
@@ -2317,6 +2526,7 @@
     runNavBehavior();
     runMenuOverlay();
     runLangBanner();
+    runVideoBleedPlayer();
     runDevNav();
     // Gate scroll-driven animations on motion preference.
     // gsap.matchMedia() auto-reverts all GSAP animations when the user's

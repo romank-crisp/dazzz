@@ -133,6 +133,43 @@ html, body, * { cursor: none; }
   border-bottom: 12px solid transparent;
 }
 
+/* ── Circular rotating type around the play cursor ─────────────────────
+   The <svg> sits outside the disc, sized larger than the cursor itself
+   via inset:-32px. Visible only while [data-mode="play"] is set; the
+   animation spins clockwise. */
+.cursor__ring {
+  position: absolute;
+  inset: -32px;
+  width: 148px;
+  height: 148px;
+  pointer-events: none;
+  opacity: 0;
+  transform: rotate(0deg);
+  transform-origin: 50% 50%;
+  transition: opacity 0.25s var(--ease-out);
+  /* Disabled rotation by default — turned on once the play state engages. */
+  animation: cursor-ring-spin 9s linear infinite;
+  animation-play-state: paused;
+}
+.cursor[data-mode="play"] .cursor__ring {
+  opacity: 1;
+  animation-play-state: running;
+}
+.cursor__ring-text {
+  fill: var(--accent);
+  font-family: var(--ff-sans);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+@keyframes cursor-ring-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor__ring { animation: none; }
+}
+
 /* Global text-selection highlight — accent on cream text. */
 ::selection      { background: var(--accent); color: var(--cream); }
 ::-moz-selection { background: var(--accent); color: var(--cream); }
@@ -939,6 +976,25 @@ body[data-menu-open="true"] .site-nav .site-nav__links {
   pointer-events: none;
 }
 
+/* ─── Dark-theme nav (over data-theme="ink" sections) ──────────────────
+   The probe in runNavBehavior() sets body[data-nav-theme="dark"] whenever
+   the element under the nav is inside an [data-theme="ink"] section
+   (gallery, highlights, footer hero, etc.). Restore the contrast flip so
+   the nav reads cleanly over dark content. */
+body[data-nav-theme="dark"] .site-nav            { background: transparent; }
+body[data-nav-theme="dark"] .site-nav__link      { color: var(--cream); }
+body[data-nav-theme="dark"] .site-nav__burger,
+body[data-nav-theme="dark"] .site-nav__globe     { color: var(--cream); }
+/* Logo SVG fills are accent-blue; brightness(0)+invert(1) flips them to
+   white — no yellow cast from inverting blue. */
+body[data-nav-theme="dark"] .site-nav__wordmark  { filter: brightness(0) invert(1); }
+
+/* When the menu is open the surface returns to white regardless of the
+   page section underneath, so the logo + burger come back to ink. */
+body[data-menu-open="true"] .site-nav__wordmark { filter: none; }
+body[data-menu-open="true"] .site-nav__burger,
+body[data-menu-open="true"] .site-nav__globe   { color: var(--ink); }
+
 /* ─── Responsive collapse ───────────────────────────────────── */
 @media (max-width: 860px) {
   .site-nav {
@@ -949,8 +1005,12 @@ body[data-menu-open="true"] .site-nav .site-nav__links {
   .site-nav__descriptor { flex: 1 1 auto; }
   .site-nav__logo       { flex: 0 0 auto; margin-top: 0; }
   .site-nav__wordmark   { font-size: 56px; }
+  /* Hide the desktop primary nav row on mobile — navigation moves to the
+     burger menu. (Legacy .site-nav__group / .site-nav__lang are gone but
+     kept here as belt-and-braces in case any branch re-introduces them.) */
   .site-nav__group,
-  .site-nav__lang       { display: none; }  /* mobile menu: Pass 4 */
+  .site-nav__lang,
+  .site-nav__links      { display: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1140,7 +1200,8 @@ body[data-menu-open="true"] .site-menu {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   text-decoration: none;
-  padding: 14px 22px;
+  font-size: var(--fs-text-sm);
+  padding: clamp(14px, 1.5vw, 20px) 22px;
   align-self: flex-start;
 }
 .site-menu__whatsapp svg { flex-shrink: 0; }
@@ -1958,12 +2019,12 @@ body[data-menu-open="true"] .site-menu {
   transform: translateY(-0.04em);
 }
 .related__rail {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);     /* 2×2 grid of project cards */
   gap: clamp(16px, 2vw, 32px);
   padding: 0 clamp(20px, 2.85vw, 41px);     /* matches page L/R rhythm */
-  width: 100vw;
+  width: 100%;                               /* contained to the left column */
   box-sizing: border-box;
-  align-items: stretch;
 }
 .related__mark {
   display: inline-block;
@@ -1975,11 +2036,10 @@ body[data-menu-open="true"] .site-menu {
 .related__card {
   position: relative;
   display: block;
-  flex: 1 1 0;
-  min-width: 0;                 /* allow flex to shrink card down evenly */
-  height: clamp(420px, 50vh, 620px);
+  min-width: 0;                 /* allow grid track to shrink evenly */
+  height: clamp(340px, 40vh, 500px);
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 0;             /* sharp corners */
   text-decoration: none;
   isolation: isolate;
   cursor: none;                 /* maintain custom-cursor regime */
@@ -2014,16 +2074,18 @@ body[data-menu-open="true"] .site-menu {
   margin: 0;
   z-index: 3;
   font-family: var(--ff-serif);
-  font-size: var(--fs-serif-italic);   /* italic header — 50px */
+  font-size: var(--fs-serif-italic);   /* serif header — 50px */
   font-weight: 400;
-  font-style: italic;
+  font-style: normal;
   line-height: 1.05;
   color: var(--cream);
 }
 
-/* Hover affordance — image zooms a touch. WebGL hover transition (if any)
-   is added by JS for cards with [data-hover-img]. */
-.related__card:hover .related__card-img { transform: translate3d(0, 0, 0) scale(1.08); }
+/* Hover-zoom CSS removed — the WebGL Slice Mask shader (related-slice.js)
+   handles its own 10 % zoom in parallel with the slice cascade. Adding a
+   CSS scale here would compound and read as "zoom snap, then slice play".
+   Keep the image stable; the shader owns the motion. */
+.related__card .related__card-img { transform: none !important; }
 
 /* Canvas overlay added by JS for cards with [data-hover-img] — covers the
    bg image and animates a displacement-based crossfade to the hover image. */
@@ -2139,6 +2201,34 @@ body[data-menu-open="true"] .site-menu {
 
 @media (hover: none), (pointer: coarse) {
   .gallery-arrow { cursor: auto; }
+}
+
+/* ─── Highlights horizontal scroll progress — accent fill across the bottom
+   of the viewport during the expanded (pinned) gallery scroll. Visibility
+   toggled via .gallery-progress--visible alongside the close button. ──── */
+.gallery-progress {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 100vw;
+  height: 10px;
+  z-index: 200;
+  background: rgba(239, 234, 226, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s var(--ease-out);
+}
+.gallery-progress--visible {
+  opacity: 1;
+}
+.gallery-progress__fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  will-change: transform;
 }
 
 .gallery__eyebrow {
@@ -2665,6 +2755,49 @@ body[data-menu-open="true"] .site-menu {
 .reveal-word__inner { display: inline-block; will-change: transform; }
 
 
+/* ── Lead statement — left-aligned intro paragraph (Instrument Sans) ────── */
+.home-lead { background: var(--cream); }
+.home-lead__inner {
+  width: 100%;
+  max-width: 1800px;
+  min-height: 70vh;
+  margin-inline: auto;
+  padding: clamp(72px, 8vw, 128px) clamp(20px, 2.85vw, 41px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* Eyebrow above the statement. */
+.home-lead__eyebrow {
+  display: block;
+  margin: 0 0 clamp(20px, 2vw, 36px);
+  color: var(--ink-55);
+}
+/* Paragraph uses .text-large (sans). Here we only set the measure, weight
+   and resting line-height; the scroll scrub in home.js animates lineHeight. */
+.home-lead__text {
+  margin: 0;
+  max-width: 70vw;            /* statement spans most of the viewport */
+  text-align: left;
+  font-family: var(--ff-sans);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.home-lead__brand {
+  font-family: var(--ff-serif);
+  font-weight: 400;
+  font-style: normal;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+@media (max-width: 720px) {
+  .home-lead__text { max-width: none; }
+}
+
+
 /* ── 1. HERO SLIDER ─────────────────────────────────────────────────────── */
 .home-hero {
   position: relative;
@@ -2695,6 +2828,18 @@ body[data-menu-open="true"] .site-menu {
   width: 100%; height: 100%;
   object-fit: cover;
   display: block;
+}
+/* Solid-colour placeholder filling a slide (colour via inline --ph). */
+.home-hero__placeholder {
+  position: absolute; inset: 0;
+  background: var(--ph, var(--ink));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.home-hero__ph-label {
+  color: rgba(239, 234, 226, 0.55);
+  font-size: var(--fs-caps);
 }
 .home-hero__overlay {
   position: absolute; inset: 0;
@@ -2854,33 +2999,212 @@ body[data-menu-open="true"] .site-menu {
   margin-bottom: clamp(28px, 3vw, 48px);
 }
 .home-work__head h2 { margin: 0; }
+/* "Selected projects" — 50px serif, uppercase (not italic). */
+.home-work__heading {
+  font-family: var(--ff-serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: var(--fs-serif-italic);     /* clamp(28px, 3.5vw, 50px) */
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
 
+/* ── Filter dropdowns (Client / Location / Format / Deliverables) ───────
+   Custom dropdown components — square (sharp-corner) triggers with
+   internal placeholder labels and a fully styled options panel. Multi-
+   select variant (Deliverables) uses checkboxes that stay open while
+   the user picks several values. */
 .home-work__filters {
-  list-style: none;
-  margin: 0; padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: stretch;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
 }
-.home-work__filter {
+
+.filter {
+  position: relative;
+  min-width: 240px;       /* +20 % vs. the previous 200 px baseline */
+}
+
+.filter__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  background: transparent;
+  border: 1px solid rgba(15, 14, 12, 0.25);
+  border-radius: 2px;                     /* "square" — minimal rounding */
+  color: var(--ink);
   font-family: var(--ff-sans);
   font-size: var(--fs-text-sm);
   font-weight: 500;
-  letter-spacing: 0.02em;
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(15,14,12,0.25);
-  background: transparent;
-  color: var(--ink);
-  cursor: none;
-  transition: background 0.2s var(--ease-out), color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background   0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    color        0.2s var(--ease-out);
 }
-.home-work__filter:hover { border-color: var(--ink); }
-.home-work__filter.is-active {
-  background: var(--ink);
-  border-color: var(--ink);
+.filter__trigger:hover { border-color: var(--ink); }
+.filter__trigger[aria-expanded="true"] { border-color: var(--ink); background: rgba(15, 14, 12, 0.04); }
+
+.filter__label {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Placeholder state — slightly muted until the user picks a value. */
+.filter__label:not(.is-selected) { color: var(--ink-55); }
+
+.filter__chevron {
+  flex: 0 0 auto;
+  transition: transform 0.25s var(--ease-out);
+}
+.filter__trigger[aria-expanded="true"] .filter__chevron { transform: rotate(180deg); }
+
+/* ─── Panel ─── */
+.filter__panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  max-width: 320px;
+  /* ~6 options visible (each ~40 px + 6 px panel pad). With 7+ options the
+     panel begins to scroll internally — the slim custom scrollbar shows
+     there's more below. */
+  max-height: 252px;
+  overflow-y: auto;
+  z-index: 20;
+  background: #ffffff;
+  border: 1px solid rgba(15, 14, 12, 0.18);
+  border-radius: 2px;
+  box-shadow: 0 12px 32px rgba(15, 14, 12, 0.12);
+  /* Hidden by default — display only restored when JS removes [hidden].
+     `display: flex` on a [hidden] element WOULD override the UA default
+     (display: none) — keep the layout properties under :not([hidden]). */
+  flex-direction: column;
+  padding: 6px;
+}
+.filter__panel:not([hidden]) { display: flex; }
+.filter__panel[hidden]       { display: none !important; }
+.filter__panel::-webkit-scrollbar       { width: 6px; }
+.filter__panel::-webkit-scrollbar-thumb { background: rgba(15, 14, 12, 0.18); border-radius: 3px; }
+
+/* ─── Options ─── */
+.filter__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 400;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s var(--ease-out), color 0.15s var(--ease-out);
+}
+.filter__option:hover          { background: rgba(15, 14, 12, 0.06); }
+/* Selected (single) — accent background, cream text. Marked !important
+   to guarantee it wins against the `button { background: none }` reset
+   and any other cascade noise. */
+.filter__option.is-selected,
+.filter__option.is-selected:hover {
+  background: var(--accent) !important;
+  color: var(--cream) !important;
+  font-weight: 500;
+}
+
+/* ─── Multi-select option with checkbox ─── */
+.filter__option--check {
+  cursor: pointer;
+}
+.filter__option--check input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid rgba(15, 14, 12, 0.35);
+  border-radius: 2px;
+  background: #ffffff;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  transition: background 0.15s var(--ease-out), border-color 0.15s var(--ease-out);
+}
+.filter__option--check input[type="checkbox"]::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  transform: scale(0);
+  background: currentColor;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%);
+  transition: transform 0.15s var(--ease-out);
+}
+.filter__option--check input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--cream);
 }
+.filter__option--check input[type="checkbox"]:checked::before { transform: scale(1); }
+.filter__option--check:hover { background: rgba(15, 14, 12, 0.06); }
+/* Checked-row tint — same accent family, cream text, so the row reads as
+   "selected" alongside the accent-filled checkbox. */
+.filter__option--check:has(input[type="checkbox"]:checked),
+.filter__option--check:has(input[type="checkbox"]:checked):hover {
+  background: var(--accent) !important;
+  color: var(--cream) !important;
+}
+/* Inside an accent-tinted row, restore the white-bordered checkbox look so
+   the check mark still has contrast. */
+.filter__option--check:has(input[type="checkbox"]:checked) input[type="checkbox"] {
+  background: var(--cream);
+  border-color: var(--cream);
+  color: var(--accent);
+}
+.filter__option--check:has(input[type="checkbox"]:checked) input[type="checkbox"]::before {
+  background: var(--accent);
+}
+.filter__option--check input[type="checkbox"]:checked ~ span { font-weight: 500; }
+
+/* ─── Panel footer for multi (clear button) ─── */
+.filter__panel-actions {
+  margin-top: 4px;
+  padding: 6px 4px 2px;
+  border-top: 1px solid rgba(15, 14, 12, 0.10);
+  display: flex;
+  justify-content: flex-end;
+}
+.filter__clear {
+  font-family: var(--ff-sans);
+  font-size: var(--fs-caps);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-55);
+  background: none;
+  border: 0;
+  padding: 6px 10px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease-out);
+}
+.filter__clear:hover { color: var(--accent); }
 
 .home-work__grid {
   list-style: none;
@@ -2904,6 +3228,12 @@ body[data-menu-open="true"] .site-menu {
   overflow: hidden;
   background: rgba(15,14,12,0.06);
   border-radius: 4px;
+  /* Placeholder layout — centre the "Image or Video" label. */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  transition: transform 0.7s var(--ease-out);
 }
 .home-work__media img {
   width: 100%; height: 100%;
@@ -2912,7 +3242,14 @@ body[data-menu-open="true"] .site-menu {
   will-change: transform;
   transition: transform 0.7s var(--ease-out);
 }
-.home-work__link:hover .home-work__media img { transform: scale(1.05); }
+/* Placeholder label inside a project-card media box. */
+.home-work__ph-label {
+  color: var(--ink-55);
+  font-size: var(--fs-caps);
+  pointer-events: none;
+}
+/* Scale the whole media box on hover (works with both <img> and placeholder). */
+.home-work__link:hover .home-work__media { transform: scale(1.03); }
 .home-work__meta {
   display: flex;
   flex-direction: column;
@@ -2936,6 +3273,37 @@ body[data-menu-open="true"] .site-menu {
   transition: color 0.25s var(--ease-out), gap 0.3s var(--ease-out);
 }
 .home-work__viewall:hover { color: var(--accent); gap: 16px; }
+
+/* Load more — centred, outlined button below the 8-card grid. Clicking it
+   reveals the next batch (8 more). Set as max-content so it sits centred
+   under the grid rather than stretching across. */
+.home-work__loadmore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: clamp(40px, 5vw, 72px) auto 0;
+  padding: 14px 28px;
+  background: transparent;
+  border: 1px solid rgba(15, 14, 12, 0.25);
+  border-radius: 999px;
+  color: var(--ink);
+  font-family: var(--ff-sans);
+  font-size: var(--fs-text-sm);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: none;
+  transition:
+    background  0.25s var(--ease-out),
+    color       0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+.home-work__loadmore:hover {
+  background: var(--ink);
+  color: var(--cream);
+  border-color: var(--ink);
+}
+.home-work__loadmore[hidden] { display: none; }
 
 @media (max-width: 860px) {
   .home-work__grid { grid-template-columns: 1fr; }
@@ -3016,53 +3384,39 @@ body[data-menu-open="true"] .site-menu {
 
 
 /* ===========================================================================
-   HOME INTRO — pinned scroll-scrubbed opening
-   Stage 1: 5 scatter images. Stage 2: wordmark + slogan. Stage 3: word-by-word
-   zoom + fade as the user scrolls. Stage 4: one image fills the viewport.
+   HOME HERO — Interactive 3D dome (dome.js)
+   Tall section (300 vh) gives the scroll-driven 0→1 offset room to play the
+   three dome phases. A sticky 100 vh stage holds the WebGL canvas + the
+   foreground headline. Cream background shows through the transparent canvas.
    =========================================================================== */
-.home-intro {
+.dome-hero {
   position: relative;
-  /* Scroll length for the scrubbed sequence — ~250 vh gives 11 words enough
-     room to zoom-and-fade at a comfortable scroll cadence. */
-  height: 250vh;
+  height: 300vh;                              /* scroll length = 3 "pages" */
   margin-top: calc(var(--nav-h, 0px) * -1);
   background: var(--cream);
   isolation: isolate;
 }
-
-/* Pin wrapper: stays glued to the viewport while the section scrolls past. */
-.home-intro__pin {
+.dome-hero__sticky {
   position: sticky;
   top: 0;
   height: 100vh;
   overflow: hidden;
 }
-@supports (height: 100svh) { .home-intro__pin { height: 100svh; } }
+@supports (height: 100svh) { .dome-hero__sticky { height: 100svh; } }
 
-.home-intro__stage { position: relative; width: 100%; height: 100%; }
-
-/* Scatter image — JS sets --x, --y, --size as inline custom properties.
-   All share the same 4:5 portrait aspect; size variance is constrained to
-   ±15 % around the base size (max 30 % spread). */
-.home-intro__img {
+/* WebGL canvas — fills the sticky stage, sits behind the headline. */
+.dome-hero__canvas {
   position: absolute;
-  left: var(--x, 50%);
-  top:  var(--y, 50%);
-  width: var(--size, 22vw);
-  max-width: 30vw;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   display: block;
-  opacity: 0;
-  border-radius: 4px;
-  transform-origin: center center;
-  will-change: opacity, transform, width, height, left, top;
-  pointer-events: none;
+  z-index: 1;
 }
 
-/* Centred wordmark + slogan layer. Z-indexed above the scatter so the text
-   reads cleanly on top. */
-.home-intro__center {
+/* Foreground headline — centred over the dome, non-interactive, fades out
+   on scroll (opacity driven by dome.js). */
+.dome-hero__text {
   position: absolute;
   inset: 0;
   z-index: 2;
@@ -3071,39 +3425,162 @@ body[data-menu-open="true"] .site-menu {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 0 clamp(20px, 2.85vw, 41px);
+  padding: 0 clamp(20px, 5vw, 80px);
   pointer-events: none;
+  will-change: opacity;
 }
-.home-intro__eyebrow {
-  margin: 0 0 clamp(20px, 2vw, 36px);
-  opacity: 0;                    /* GSAP fades in after image scatter */
+/* Eyebrow above the headline — same caps treatment as index.html's hero. */
+.dome-hero__eyebrow {
+  margin: 0 0 clamp(16px, 1.8vw, 28px);
   color: var(--ink-55);
 }
-
-.home-intro__slogan {
-  font-family: var(--ff-serif);
-  font-style: italic;
-  font-size: clamp(40px, 5vw, 92px);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  color: var(--ink);
+.dome-hero__title {
   margin: 0;
-  max-width: 22ch;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: center;
-  gap: 0 0.25em;
+  text-align: center;
+  font-family: var(--ff-serif);
+  font-weight: 400;
+  font-size: clamp(30px, 4.2vw, 72px);
+  line-height: 1.08;
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
-.home-intro__word {
+/* Each line is its own mask row; keep its words on one line (the three-line
+   break is authored in the markup). Words slide up inside it on load. */
+.dome-hero__line {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dome-hero__word {
   display: inline-block;
-  opacity: 0;                    /* fades in after eyebrow, then scrub-driven */
-  transform-origin: center center;
   will-change: transform, opacity;
 }
 
 @media (max-width: 720px) {
-  .home-intro { height: 320vh; }   /* slower cadence on small viewports */
-  .home-intro__img { max-width: 44vw; }
+  .dome-hero__title { font-size: clamp(26px, 7.5vw, 44px); max-width: 16ch; }
 }
+
+
+/* ===========================================================================
+   VIDEO-BLEED FULLSCREEN PLAYER
+   Injected at runtime by runVideoBleedPlayer() in main.js. The <section>
+   stays in place; this overlay is a sibling at the body root, scaled via a
+   FLIP transform from the section's rect to inset:0 on open, reversed on
+   close. Z-index 200 sits above the nav (50) and any menu overlay (45).
+   =========================================================================== */
+.video-player {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  cursor: default;
+}
+.video-player__media {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+/* Chrome layer — sits over the video; only the buttons + timeline catch
+   pointer events. */
+.video-player__chrome {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.video-player__chrome > .video-player__top,
+.video-player__chrome > .video-player__bottom { pointer-events: auto; }
+
+.video-player__top {
+  position: absolute;
+  top:   clamp(16px, 2vw, 32px);
+  right: clamp(16px, 2vw, 32px);
+  display: flex;
+  gap: 10px;
+}
+.video-player__bottom {
+  position: absolute;
+  left:   clamp(16px, 2vw, 32px);
+  right:  clamp(16px, 2vw, 32px);
+  bottom: clamp(16px, 2vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Circular glassy icon buttons (mute, close, play/pause). Same chrome,
+   different SVG inside. */
+.video-player__btn {
+  width: 44px; height: 44px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 14, 12, 0.45);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(239, 234, 226, 0.22);
+  border-radius: 999px;
+  color: var(--cream);
+  cursor: pointer;
+  transition: background 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
+}
+.video-player__btn:hover {
+  background: rgba(15, 14, 12, 0.65);
+  border-color: rgba(239, 234, 226, 0.45);
+}
+.video-player__btn svg { display: block; }
+
+/* Play / pause + mute / unmute toggle their two icons via data attributes
+   so we don't need to swap markup on each tap. */
+.video-player__btn .ico-pause,
+.video-player__btn[data-state="playing"] .ico-play   { display: none; }
+.video-player__btn[data-state="playing"] .ico-pause  { display: block; }
+.video-player__btn .ico-mute,
+.video-player__btn[data-muted="true"] .ico-sound     { display: none; }
+.video-player__btn[data-muted="true"] .ico-mute      { display: block; }
+
+/* Slim accent-on-cream timeline. */
+.video-player__timeline {
+  flex: 1 1 auto;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  /* Accent fills the played portion; cream-tinted at low alpha for the
+     remaining track so it still reads on dark video imagery. */
+  background: linear-gradient(
+    to right,
+    var(--accent) 0%,
+    var(--accent) var(--p, 0%),
+    rgba(239, 234, 226, 0.28) var(--p, 0%),
+    rgba(239, 234, 226, 0.28) 100%
+  );
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+.video-player__timeline::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 0 2px rgba(15, 14, 12, 0.45);
+}
+.video-player__timeline::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 0;
+  cursor: pointer;
+}
+
+/* Lock body scroll while the player is open. JS adds .has-video-player on
+   <body>; nothing else needs to know about the state. */
+body.has-video-player { overflow: hidden; }
